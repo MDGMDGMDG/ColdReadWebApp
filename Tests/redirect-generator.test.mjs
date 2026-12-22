@@ -50,7 +50,7 @@ var first = generator.Next();
 var second = generator.Next();
 Check(first != second && first!.StartsWith("Vaste") && second!.StartsWith("Vaste"), "Initial redirects must be shown before generated variations");
 var extra = generator.Next();
-Check(extra is not null && !extra.StartsWith("Vaste") && extra.Contains("wereld"), "Exhaustion must generate script-specific additions");
+Check(extra is not null && !extra.StartsWith("Vaste") && (extra.Contains("Dit is een nieuwe wereld.") || extra.Contains("We komen morgen terug.")), "Exhaustion must generate script-specific additions");
 
 generator.Reset([new("NIEUW", "Een totaal andere tekst.")], "NIEUW");
 for (var index = 0; index < 30; index++)

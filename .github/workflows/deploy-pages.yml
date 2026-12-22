@@ -29,7 +29,7 @@ jobs:
         with:
           node-version: 22
       - name: Run regression tests
-        run: node --test Tests
+        run: node --test Tests/*.test.mjs
       - name: Publish WebAssembly app
         run: dotnet publish ColdReadWebApp.csproj --configuration Release --output publish
       - name: Add GitHub Pages fallback
