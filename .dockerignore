@@ -1,0 +1,11 @@
+.git
+.gitignore
+.vs
+bin
+obj
+TestResults
+Tests
+session-state
+*.user
+*.suo
+appsettings.Development.json
