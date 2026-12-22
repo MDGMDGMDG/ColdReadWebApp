@@ -4,11 +4,23 @@ Cold Read Studio is een zelfstandige Blazor WebAssembly-app. De interface, scrip
 
 ## Lokaal starten
 
-Installeer de .NET 11 SDK en voer uit:
+Installeer de .NET 10 SDK en voer uit:
 
 ```powershell
 dotnet run --project ColdReadWebApp.csproj
 ```
+
+De app gebruikt .NET 10 voor compatibiliteit met de WebAssembly-interpreter van Edge met verbeterde beveiliging. .NET 11 vereist `exnref`, dat in deze browsermodus niet wordt ondersteund (zie [dotnet/aspnetcore#70970](https://github.com/dotnet/aspnetcore/issues/70970)). `global.json` houdt de SDK binnen .NET 10, ook als .NET 11 is geïnstalleerd.
+
+## Tests
+
+Met Node.js 22 of nieuwer:
+
+```powershell
+node --test Tests/*.test.mjs
+```
+
+De tests controleren onder andere thema's, stemkeuzes, automatisch doorspelen, regieaanwijzingen en PDF/Word/tekst-import. Controleer na publicatie ook het starten, importeren en afspelen in Edge met verbeterde beveiliging ingeschakeld.
 
 ## Publiceren op GitHub Pages
 

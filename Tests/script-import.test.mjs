@@ -65,7 +65,7 @@ Console.WriteLine("Script import checks passed.");
 test('imports PDF, Word and text with script formats and validates errors', { timeout: 120000 }, async () => {
     const directory = await mkdtemp(join(tmpdir(), 'cold-read-import-test-'));
     try {
-        await writeFile(join(directory, 'Check.csproj'), `<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net11.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup><ItemGroup><Compile Include="${service}" Link="ScriptImportService.cs"/><PackageReference Include="PdfPig" Version="0.1.16" /></ItemGroup></Project>`);
+        await writeFile(join(directory, 'Check.csproj'), `<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup><ItemGroup><Compile Include="${service}" Link="ScriptImportService.cs"/><PackageReference Include="PdfPig" Version="0.1.16" /></ItemGroup></Project>`);
         await writeFile(join(directory, 'Program.cs'), program);
         const args = ['run', '--project', join(directory, 'Check.csproj')];
         if (process.env.SAMPLE_SCRIPT_PDF) args.push('--', process.env.SAMPLE_SCRIPT_PDF);

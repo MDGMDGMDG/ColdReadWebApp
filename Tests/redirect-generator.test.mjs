@@ -64,7 +64,7 @@ Console.WriteLine("All redirect generation checks passed.");
 test('redirects track scripts and roles, generate additions and avoid premature repeats', { timeout: 120000 }, async () => {
     const directory = await mkdtemp(join(tmpdir(), 'cold-read-redirect-test-'));
     try {
-        const project = `<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net11.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup><ItemGroup><Compile Include="${xmlPath}" Link="RedirectGenerator.cs" /></ItemGroup></Project>`;
+        const project = `<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup><ItemGroup><Compile Include="${xmlPath}" Link="RedirectGenerator.cs" /></ItemGroup></Project>`;
         await writeFile(join(directory, 'RedirectChecks.csproj'), project);
         await writeFile(join(directory, 'Program.cs'), program);
         const output = execFileSync('dotnet', ['run', '--project', resolve(directory, 'RedirectChecks.csproj')], { encoding: 'utf8', timeout: 110000 });
