@@ -1,0 +1,8 @@
+.character-option { flex-direction: column; align-items: stretch; }
+.character-row { display: flex; align-items: center; gap: 8px; width: 100%; }
+.voice-selector { display: flex; align-items: end; gap: 7px; width: 100%; }
+.voice-selector label { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 4px; color: var(--secondary-text); font-size: calc(10px * var(--text-scale)); }
+.voice-selector select { width: 100%; min-width: 0; padding: 7px; border: 1px solid var(--line); border-radius: 7px; color: var(--panel-text); background: var(--surface); font: inherit; }
+.voice-selector select:focus-visible { outline: 2px solid var(--bright); outline-offset: 2px; }
+.voice-selector button { flex-shrink: 0; }
+.voice-status { color: var(--panel-text); font-size: calc(11px * var(--text-scale)); line-height: 1.5; }

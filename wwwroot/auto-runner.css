@@ -1,0 +1,20 @@
+.auto-runner-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: .75rem;
+    padding: .9rem 1rem;
+    border: 1px solid #55432e;
+    border-radius: 13px;
+    background: linear-gradient(110deg, #261e16, #16191e);
+}
+
+.auto-runner-bar strong { color: #f3d0a0; font-size: .8rem; }
+.auto-runner-bar p { max-width: 650px; margin: .35rem 0 0; color: #b6afa5; font-size: .7rem; line-height: 1.5; }
+.auto-runner-bar button { flex-shrink: 0; }
+.auto-runner-status { margin: 0 0 .75rem; color: #e7bd80; font-size: .75rem; line-height: 1.5; }
+
+@media (max-width: 650px) {
+    .auto-runner-bar { align-items: stretch; flex-direction: column; }
+}

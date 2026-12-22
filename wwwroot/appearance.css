@@ -1,0 +1,156 @@
+:root {
+    --ui-font: 'DM Sans', system-ui, sans-serif;
+    --cue-font: 'DM Mono', ui-monospace, monospace;
+    --text-scale: 1;
+    --cue-size: 31px;
+    --panel-text: #f1f1ef;
+    --theme-accent: #f3ad50;
+    --accent-ink: #101010;
+    --tint: color-mix(in srgb, var(--theme-accent) 12%, var(--surface));
+    --raised: color-mix(in srgb, var(--panel-text) 7%, var(--surface));
+    --secondary-text: color-mix(in srgb, var(--panel-text) 78%, var(--surface));
+}
+
+html, body { font-family: var(--ui-font); }
+.studio-shell { background: radial-gradient(ellipse at 82% -18%, color-mix(in srgb, var(--theme-accent) 9%, transparent), transparent 38%), var(--bg); }
+.topbar { background: color-mix(in srgb, var(--bg) 92%, transparent); border-color: var(--line); }
+.topbar-inner { flex-wrap: wrap; padding-block: 10px; }
+.topbar .brand { min-width: 0; }
+.topbar .brand-copy { color: var(--text); }
+.header-actions { display: flex; align-items: center; gap: 8px; }
+.settings-trigger { white-space: nowrap; }
+.settings-trigger svg { width: 17px; height: 17px; }
+.panel, .runner-stage, .timer-panel, .phase-card, .runner-toolbar, .workspace-tabs,
+.duration-picker, .runner-role-chip, .settings-dialog {
+    color: var(--panel-text);
+    border-color: var(--line);
+    background: var(--surface);
+}
+.panel:hover, .runner-stage:hover, .phase-card:hover { border-color: var(--bright); }
+.button-secondary, .cue-counter, .speaker-tag.partner, .character-initial, kbd {
+    color: var(--panel-text);
+    border-color: var(--line);
+    background: var(--raised);
+}
+.button-primary, .brand-mark, .speaker-tag.mine, .eyebrow-pill, .selected .character-initial {
+    color: var(--accent-ink);
+    background: var(--theme-accent);
+    border-color: var(--theme-accent);
+}
+.button-primary:hover { color: var(--accent-ink); background: var(--theme-accent); filter: brightness(1.08); }
+.button-outline, .role-chip, .phase-pill, .step-number, code,
+.character-option.selected, .runner-controls .is-toggled, .voice-choice.selected,
+.segmented-control button.selected, .duration-picker button.selected,
+.tab-button.is-active, .theme-selected {
+    color: var(--bright);
+    border-color: var(--bright);
+    background: var(--tint);
+}
+.button-secondary:hover, .button-quiet:hover, .icon-button:hover, .voice-choice:hover {
+    color: var(--panel-text); border-color: var(--line); background: var(--raised);
+}
+.button-outline:hover { color: var(--bright); background: var(--tint); border-color: var(--bright); }
+.script-input, .character-option, .segmented-control, .progress-track, .runner-progress {
+    color: var(--panel-text); border-color: var(--line); background: var(--surface);
+}
+.script-input::placeholder { color: var(--secondary-text); }
+.character-option.selected:hover { border-color: var(--bright); }
+.character-voice, .preview-heading, .stage-footer, .previous-cue, .app-footer { border-color: var(--line); }
+.preview-line, .preview-line:hover { background: var(--raised); border-color: transparent; }
+.preview-line.my-line, .phase-card.current, .auto-runner-bar { background: var(--tint); border-color: var(--line); }
+.redirect-banner { background: var(--tint); border-color: var(--line); color: var(--panel-text); }
+.progress-fill, .runner-progress div { background: var(--theme-accent); }
+
+/* Replace fixed dark-palette text colors on every workspace surface. */
+.character-name, .helper-copy strong, .cue-counter strong, .runner-controls b,
+.preview-line p, .preview-line.my-line p, .active-dialogue, .timer-display,
+.phase-card-top, .auto-runner-bar strong, .redirect-inner p { color: var(--panel-text); }
+.panel-heading p, .helper-copy, .empty-copy, .editor-footer, .character-name small,
+.tab-button, .tab-button span, .duration-picker button, .voice-choice, .line-speaker,
+.phase-card p, .phase-card-top small, .timer-prompt, .timer-orb, .stage-footer,
+.previous-cue span, .previous-cue p, .speaker-tag.partner, .empty-preview,
+.auto-runner-bar p, .runner-empty p, .icon-button { color: var(--secondary-text); }
+.brand-copy small, .view-heading > div > p, .app-footer, .live-indicator, .subtle,
+.button-quiet { color: var(--text); }
+.tab-button:hover, .duration-picker button:hover, .segmented-control button:hover { color: var(--panel-text); }
+.segmented-control button { color: var(--secondary-text); }
+.line-speaker.mine, .line-speaker span, .editor-note, .scene-end, .reveal-hint,
+.text-button, .runner-role-chip b, .auto-runner-status, .speaker-label,
+.character-check, .tab-button.is-active span, .runner-controls .accent-text { color: var(--bright); }
+.brand-copy strong span, .section-kicker, .view-heading h1 > span { color: var(--amber); }
+.panel .section-kicker, .settings-dialog .section-kicker { color: var(--bright); }
+
+.studio-shell button, .studio-shell select, .studio-shell textarea,
+.view-heading h1, .timer-display, .runner-empty h2, .settings-dialog {
+    font-family: var(--ui-font);
+}
+.brand-copy strong { font-size: calc(15px * var(--text-scale)); }
+.brand-copy small, .helper-copy, .empty-copy, .character-name small, .editor-footer,
+.app-footer, .live-indicator, .phase-card p, .phase-card-top, .stage-footer,
+.auto-runner-bar p, .settings-dialog .helper-copy { font-size: calc(10px * var(--text-scale)); }
+.tab-button, .button, .character-name, .panel-heading p, .runner-controls .button,
+.settings-status, .previous-cue p { font-size: calc(12px * var(--text-scale)); }
+.panel-heading h2, .panel-heading.simple h2, .preview-heading h2,
+.view-heading > div > p, .timer-prompt, .auto-runner-bar strong { font-size: calc(14px * var(--text-scale)); }
+.segmented-control button, .voice-choice, .role-chip, .duration-picker button,
+.line-speaker, .speaker-label, .speaker-tag, .runner-role-chip, .cue-counter,
+.auto-runner-status { font-size: calc(11px * var(--text-scale)); }
+.script-input { font: calc(14px * var(--text-scale))/1.8 var(--ui-font); }
+.preview-line p { font-family: var(--cue-font); font-size: max(14px, calc(var(--cue-size) * .6)); overflow-wrap: anywhere; }
+.previous-cue p { font-family: var(--cue-font); }
+.runner-stage .active-dialogue, .settings-cue-preview p {
+    font-family: var(--cue-font);
+    font-size: var(--cue-size);
+    line-height: 1.55;
+    letter-spacing: normal;
+    overflow-wrap: anywhere;
+}
+.active-cue { min-width: 0; max-width: 100%; }
+.runner-stage .active-dialogue.line-dimmed { opacity: .42; }
+
+.settings-dialog {
+    width: min(94vw, 580px);
+    max-height: 90dvh;
+    padding: 24px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    box-shadow: 0 30px 100px #0006;
+    font-size: calc(14px * var(--text-scale));
+    overflow-y: auto;
+}
+.settings-dialog[open] { animation: item-in .25s ease both; }
+.settings-dialog::backdrop { background: #0008; backdrop-filter: blur(5px); }
+.settings-heading, .settings-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.settings-heading h2 { margin: 0; font-size: 1.5em; }
+.settings-intro { color: var(--secondary-text); line-height: 1.6; }
+.settings-section { min-width: 0; margin: 24px 0 0; padding: 18px 0 0; border: 0; border-top: 1px solid var(--line); }
+.settings-section legend { padding: 0 10px 0 0; font-weight: 700; }
+.theme-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.theme-options .theme-selected { outline: 2px solid var(--bright); outline-offset: 2px; }
+.theme-colors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+.theme-colors label { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+.theme-colors input { width: 48px; height: 36px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); cursor: pointer; }
+.settings-field { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin: 0 0 18px; align-items: center; }
+.settings-field select, .settings-field input { width: 100%; }
+.settings-field select { min-height: 42px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; color: var(--panel-text); background: var(--raised); font: inherit; }
+.settings-field input[type=range] { accent-color: var(--theme-accent); cursor: pointer; min-height: 28px; }
+.settings-field output { color: var(--bright); font-variant-numeric: tabular-nums; }
+.settings-cue-preview { padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--raised); }
+.settings-cue-preview p { margin: 0; color: var(--panel-text); }
+.settings-status { min-height: 1.5em; color: var(--secondary-text); }
+.settings-footer { position: sticky; bottom: -24px; padding: 16px 0; background: var(--surface); }
+.settings-dialog :focus-visible { outline: 2px solid var(--bright); outline-offset: 3px; }
+@media (max-width: 940px) { .settings-trigger span { display: none; } }
+@media (max-width: 700px) {
+    .topbar-inner { justify-content: center; }
+    .topbar .brand { flex: 1 1 50%; }
+    .topbar .workspace-tabs { order: 3; margin: 0; justify-content: center; flex: 1 0 100%; }
+    .topbar .header-actions { flex-shrink: 0; }
+    .settings-trigger { padding: 8px; }
+    .theme-colors { grid-template-columns: 1fr; }
+    .settings-dialog { padding: 18px; }
+    .settings-footer { bottom: -18px; }
+    .runner-controls, .preview-tools, .editor-footer, .preview-heading, .runner-toolbar { flex-wrap: wrap; }
+    .view-heading { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) { .settings-dialog[open] { animation: none; } }

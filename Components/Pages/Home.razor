@@ -1,0 +1,714 @@
+﻿@page "/"
+@rendermode InteractiveServer
+@implements IAsyncDisposable
+@using ColdReadWebApp.Services
+@inject IJSRuntime JS
+@inject ILogger<Home> Logger
+
+<PageTitle>Cold Read Studio — Da's kak</PageTitle>
+
+<div class="studio-shell">
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a class="brand" href="/" aria-label="Cold Read Studio startpagina">
+                <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.25c-2.1-1.2-5.8-1.7-9-0.1v13c3.2-1.6 6.9-1.1 9 .1m0-13c2.1-1.2 5.8-1.7 9-.1v13c-3.2-1.6-6.9-1.1-9 .1m0-13v13" /></svg></span>
+                <span class="brand-copy"><strong>Cold Read <span>Studio</span></strong><small>Roltraining voor ERNEST <i></i> Restaurantscène</small></span>
+            </a>
+            <nav class="workspace-tabs" aria-label="Werkruimte">
+                <button class="tab-button @(ActiveTab == "script" ? "is-active" : "")" @onclick='() => SwitchTab("script")'><span>01</span> Script</button>
+                <button class="tab-button @(ActiveTab == "prep" ? "is-active" : "")" @onclick='() => SwitchTab("prep")'><span>02</span> Prep Loop</button>
+                <button class="tab-button @(ActiveTab == "runner" ? "is-active" : "")" @onclick='() => SwitchTab("runner")'><span>03</span> Runner</button>
+            </nav>
+            <div class="header-actions">
+                <button class="button button-outline redirect-top" @onclick="TriggerRedirectAsync" disabled="@(!_redirectGenerator.HasRedirects)" title="@(_redirectGenerator.HasRedirects ? "Nieuwe regieaanwijzing" : "Laad eerst een script met gesproken tekst")"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7v5h-5M4 17v-5h5m10.5-2A8 8 0 0 0 6 6.3L4 8m16 8-2 1.7A8 8 0 0 1 4.5 14" /></svg><span>Take 2 Redirect</span></button>
+                <AppearanceSettings />
+            </div>
+        </div>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(ActiveRedirect))
+    {
+        <aside class="redirect-banner animate-enter" role="status">
+            <div class="redirect-inner"><span class="eyebrow-pill">Take 2 Redirect</span><p>@ActiveRedirect</p><div class="redirect-actions"><button class="text-button" @onclick="TriggerRedirectAsync">Nieuwe</button><button class="icon-button" aria-label="Sluit redirect" @onclick="DismissRedirect"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="m6 6 12 12M18 6 6 18" /></svg></button></div></div>
+        </aside>
+    }
+
+    <main class="page-content">
+        @if (ActiveTab == "script")
+        {
+            <section class="view animate-enter">
+                <div class="view-heading"><div><span class="section-kicker">WERKRUIMTE 01</span><h1>De scène begint hier<span>.</span></h1><p>Laad je script, kies je rol en maak je klaar voor een frisse take.</p></div><div class="live-indicator"><span></span> STUDIO READY</div></div>
+                <div class="script-layout">
+                    <section class="panel script-editor">
+                        <div class="panel-heading"><div><div class="heading-with-icon"><span class="mini-icon">✳</span><h2>Scènescript</h2></div><p>Gebruik <code>PERSONAGE: Dialoog</code> of plak je eigen tekst.</p></div><div class="editor-actions"><button class="button button-quiet" @onclick="RestoreDefault" disabled="@IsImporting">Herstel standaard</button><button class="button button-quiet" @onclick="ClearScript" disabled="@IsImporting">Wissen</button><button class="button button-primary" @onclick="ParseScript" disabled="@IsImporting">Laden &amp; parsen <span>↗</span></button></div></div>
+                        <div class="script-upload"><label class="button button-secondary upload-button">⇧ @(IsImporting ? "Bestand inlezen…" : "Bestand laden")<InputFile @key="_uploadKey" OnChange="ImportScriptAsync" accept=".pdf,.docx,.txt,.md,.fountain" disabled="@IsImporting" aria-label="Scriptbestand laden" /></label><span>PDF met selecteerbare tekst, Word (.docx) of tekst · max. 10 MB</span></div>
+                        @if (!string.IsNullOrEmpty(ImportMessage)) { <p class="import-message @(ImportFailed ? "import-error" : "")" role="status" aria-live="polite">@ImportMessage</p> }
+                        <textarea class="script-input" rows="16" @bind="ScriptText" @bind:event="oninput" disabled="@IsImporting" aria-label="Scènescript" placeholder="CLAIRE: En, heb jij al een keuze gemaakt?&#10;ERNEST: Ik denk dat ik nog eens voor de lunch van de week ga gaan."></textarea>
+                        <div class="editor-footer"><span>@ParseStatus</span><span class="editor-note"><span class="status-dot"></span> Bewerk de tekst en klik op Laden &amp; parsen</span></div>
+                    </section>
+                    <aside class="side-stack">
+                        <section class="panel compact-panel"><div class="panel-heading simple"><div><h2><span class="step-number">1</span> Kies jouw personage</h2><p>Automatisch herkend uit het script.</p></div></div>
+                            @if (Characters.Count == 0)
+                            {
+                                <p class="empty-copy">Nog geen personages gevonden. Gebruik “NAAM: Dialoog”.</p>
+                            }
+                            else
+                            {
+                                <div class="character-list">
+                                    @foreach (var character in Characters)
+                                    {
+                                        var characterCount = Lines.Count(line => line.Speaker == character);
+                                        var voiceGender = GetVoiceGender(character);
+                                        var selectedVoice = GetCharacterVoice(character);
+                                        <article class="character-option @(SelectedCharacter == character ? "selected" : "")">
+                                            <div class="character-row"><button class="character-select" @onclick="() => SelectCharacter(character)" aria-pressed="@(SelectedCharacter == character ? "true" : "false")"><span class="character-initial">@character.Substring(0, 1)</span><span class="character-name">@character<small>@characterCount cues</small></span><span class="character-check">@(SelectedCharacter == character ? "✓" : "")</span></button><div class="character-voice"><span class="voice-caption">STEM</span><button class="voice-choice @(voiceGender == "female" ? "selected" : "")" @onclick='() => SetCharacterVoiceGenderAsync(character, "female")' aria-label="Automatische vrouwenstem voor @character" aria-pressed="@(voiceGender == "female" ? "true" : "false")">♀ Vrouw</button><button class="voice-choice @(voiceGender == "male" ? "selected" : "")" @onclick='() => SetCharacterVoiceGenderAsync(character, "male")' aria-label="Automatische mannenstem voor @character" aria-pressed="@(voiceGender == "male" ? "true" : "false")">♂ Man</button></div></div>
+                                            <div class="voice-selector"><label>Stem voor @character <select aria-label="Stem voor @character" value="@selectedVoice" @onchange="args => SetCharacterVoiceAsync(character, args.Value?.ToString())"><option value="">Automatisch (@(voiceGender == "female" ? "vrouw" : "man"))</option>@if (!string.IsNullOrEmpty(selectedVoice) && !AvailableVoices.Any(voice => voice.Id == selectedVoice)) { <option value="@selectedVoice">Opgeslagen stem niet beschikbaar</option> }@foreach (var voice in AvailableVoices) { <option value="@voice.Id">@voice.Name (@voice.Language)</option> }</select></label><button class="button button-secondary button-small" type="button" @onclick="() => PreviewCharacterVoiceAsync(character)" disabled="@(!_voiceSupportAvailable)">Beluister</button></div>
+                                        </article>
+                                    }
+                                </div>
+                                <p class="helper-copy voice-help">Kies per personage een browserstem of gebruik de automatische man/vrouw-keuze. Het aanbod hangt af van je apparaat.</p>
+                                @if (!string.IsNullOrEmpty(VoiceStatus)) { <p class="voice-status" role="status">@VoiceStatus</p> }
+                            }
+                        </section>
+                        <section class="panel compact-panel"><div class="panel-heading simple"><div><h2><span class="step-number">2</span> Weergave eigen regels</h2><p>Bepaal hoe jouw cues zichtbaar zijn.</p></div></div>
+                            <div class="segmented-control" role="group" aria-label="Weergave eigen regels"><button class="@(Visibility == "full" ? "selected" : "")" @onclick='() => SetVisibility("full")'>Markeren</button><button class="@(Visibility == "dimmed" ? "selected" : "")" @onclick='() => SetVisibility("dimmed")'>Dimmen</button><button class="@(Visibility == "hidden" ? "selected" : "")" @onclick='() => SetVisibility("hidden")'>Verbergen</button></div>
+                            <p class="helper-copy">Tip: <strong>Verbergen</strong> maakt je tekst wazig. Klik of hover om te spieken.</p>
+                        </section>
+                        <div class="launch-actions"><button class="button button-secondary" @onclick='() => SwitchTab("prep")'><span class="button-symbol">◷</span> Prep Loop</button><button class="button button-primary button-launch" @onclick='() => SwitchTab("runner")'><span class="play-symbol">▶</span> Start Runner</button></div>
+                    </aside>
+                </div>
+                <section class="panel preview-panel"><div class="preview-heading"><div><span class="section-kicker">SCRIPT VIEW</span><h2>Live voorvertoning</h2></div><div class="preview-tools"><span class="role-chip">@(string.IsNullOrWhiteSpace(SelectedCharacter) ? "Geen personage" : $"Jij speelt: {SelectedCharacter}")</span><button class="button button-secondary button-small" @onclick="ToggleVisibility">@(Visibility == "hidden" ? "Toon mijn regels" : "Verberg mijn regels")</button></div></div>
+                    @if (Lines.Count == 0)
+                    {
+                        <div class="empty-preview"><span>✳</span><p>Je scriptvoorvertoning verschijnt hier.</p></div>
+                    }
+                    else
+                    {
+                        <div class="preview-lines">
+                            @for (var i = 0; i < Lines.Count; i++)
+                            {
+                                var lineIndex = i;
+                                var line = Lines[lineIndex];
+                                var mine = line.Speaker == SelectedCharacter;
+                                var visibilityClass = mine ? Visibility switch { "dimmed" => "line-dimmed", "hidden" => "line-blurred", _ => "" } : "";
+                                var revealedClass = RevealedLines.Contains(lineIndex) ? "revealed" : "";
+                                <article class="preview-line @(mine ? "my-line" : "") animate-enter" style="--line-index:@lineIndex"><div class="line-speaker @(mine ? "mine" : "")">@line.Speaker @if (mine) { <span>JOUW CUE</span> }</div><p class="@visibilityClass @revealedClass" @onclick="() => ToggleReveal(lineIndex)">@line.Text</p></article>
+                            }
+                        </div>
+                    }
+                </section>
+            </section>
+        }
+        else if (ActiveTab == "prep")
+        {
+            <section class="view prep-view animate-enter"><div class="view-heading"><div><span class="section-kicker">WERKRUIMTE 02</span><h1>Vind je focus<span>.</span></h1><p>Een begeleide voorbereidingsronde vóór Take 1.</p></div><div class="duration-picker" aria-label="Kies timerduur">@foreach (var duration in new[] { 60, 90, 120 }) { <button class="@(PrepDuration == duration ? "selected" : "")" @onclick="() => SetDuration(duration)">@duration s</button> }</div></div>
+                <section class="panel timer-panel"><div class="timer-orb" aria-hidden="true"><div class="orb-ring"></div><span>PREP LOOP</span></div><div class="phase-pill"><span class="phase-dot"></span>@PhaseTitle</div><div class="timer-display">@FormatTime(PrepRemaining)</div><p class="timer-prompt">@PhasePrompt</p><div class="progress-track"><div class="progress-fill" style="@PrepProgressStyle"></div></div><div class="timer-actions"><button class="button button-primary button-large" @onclick="TogglePrep">@(PrepRunning ? "Pauzeren" : PrepRemaining == 0 ? "Opnieuw" : PrepRemaining == PrepDuration ? "Start Prep" : "Hervatten")</button><button class="button button-secondary button-large" @onclick="ResetPrep">Reset</button><button class="button button-quiet button-large" @onclick='() => SwitchTab("runner")'>Naar Runner <span>→</span></button></div></section>
+                <div class="phase-grid">@for (var i = 0; i < PrepPhases.Count; i++) { var phase = PrepPhases[i]; <article class="phase-card @(i == ActivePhaseIndex && PrepRemaining > 0 ? "current" : "") @(IsPhaseDone(phase) ? "done" : "")"><div class="phase-card-top"><span><i>@(i + 1)</i> @phase.Name</span><small>@(phase.End - phase.Start)s</small></div><p>@phase.Prompt</p></article> }</div>
+            </section>
+        }
+        else
+        {
+            <section class="view runner-view animate-enter"><div class="view-heading runner-heading"><div><span class="section-kicker">WERKRUIMTE 03</span><h1>Op jouw cue<span>.</span></h1><p>Blijf in het moment. De rest volgt vanzelf.</p></div><span class="runner-role-chip">ROL <b>@(string.IsNullOrWhiteSpace(SelectedCharacter) ? "—" : SelectedCharacter)</b></span></div>
+                <div class="runner-toolbar"><div class="cue-counter">CUE <strong>@(Lines.Count == 0 ? 0 : CurrentLineIndex + 1)</strong><span>/</span>@Lines.Count</div><div class="runner-controls"><button class="button button-outline button-small" @onclick="JumpToMyCue">↳ <span class="desktop-label">Spring naar jouw cue</span><span class="mobile-label">Mijn cue</span></button><button class="button button-secondary button-small @(TtsEnabled ? "is-toggled" : "")" @onclick="ToggleSpeechAsync">◖ <span>TTS <b>@(TtsEnabled ? "Aan" : "Uit")</b></span></button><button class="button button-secondary button-small" @onclick="CycleVisibility">Mijn regels: <b class="accent-text">@VisibilityLabel</b></button><button class="icon-button restart-button" title="Herstart scène" aria-label="Herstart scène" @onclick="RestartRunner">↻</button></div></div>
+                <div class="auto-runner-bar"><div><strong>Automatisch doorspelen</strong><p>Luistert bij jouw cue naar de laatste woorden en speelt tegenspelers automatisch af. Spraakherkenning kan audio naar je browserprovider sturen.</p></div><button class="button @(AutoRunEnabled ? "button-outline" : "button-primary")" @onclick="ToggleAutoRunAsync" aria-pressed="@(AutoRunEnabled ? "true" : "false")" disabled="@(Lines.Count == 0)">@(AutoRunEnabled ? "■ Stop automatisch" : "◉ Start met microfoon")</button></div>
+                @if (!string.IsNullOrEmpty(AutoRunStatus)) { <p class="auto-runner-status" role="status" aria-live="polite">@AutoRunStatus</p> }
+                <section class="runner-stage" tabindex="0" @onclick="AdvanceCueAsync" @onkeydown="HandleRunnerKeyDown" @onkeydown:preventDefault="true" aria-label="Scène runner. Klik of druk op spatie voor de volgende cue."><div class="runner-progress"><div style="@RunnerProgressStyle"></div></div>
+                    @if (Lines.Count == 0)
+                    {
+                        <div class="runner-empty"><span class="empty-mark">✳</span><span class="section-kicker">GEEN SCRIPT GELADEN</span><h2>Jouw scène wacht.</h2><p>Ga naar Script om tekst toe te voegen en te parsen.</p></div>
+                    }
+                    else
+                    {
+                        @if (CurrentLineIndex > 0) { var previous = Lines[CurrentLineIndex - 1]; <div class="previous-cue"><span>VORIGE CUE · @previous.Speaker</span><p>@previous.Text</p></div> }
+                        <div class="active-cue"><div class="active-cue-meta"><span class="speaker-label">@Lines[CurrentLineIndex].Speaker</span><span class="speaker-tag @(Lines[CurrentLineIndex].Speaker == SelectedCharacter ? "mine" : "partner")">@(Lines[CurrentLineIndex].Speaker == SelectedCharacter ? "JOUW REGEL" : "TEGENSPELER")</span></div><p class="active-dialogue @(Lines[CurrentLineIndex].Speaker == SelectedCharacter ? Visibility switch { "hidden" => "line-blurred", "dimmed" => "line-dimmed", _ => "" } : "") @(RevealedLines.Contains(CurrentLineIndex) ? "revealed" : "")" @onclick:stopPropagation="true" @onclick="ToggleActiveReveal">@Lines[CurrentLineIndex].Text</p>@if (Lines[CurrentLineIndex].Speaker == SelectedCharacter && Visibility == "hidden") { <span class="reveal-hint">Klik om te spieken · Spatie voor volgende cue</span> }</div>
+                        <div class="stage-footer"><span>Klik of gebruik <kbd>SPATIE</kbd> / <kbd>→</kbd> voor volgende cue</span>@if (CurrentLineIndex == Lines.Count - 1) { <span class="scene-end">EINDE SCÈNE · Tijd voor Take 2?</span> }</div>
+                    }
+                </section>
+                <div class="runner-bottom-actions"><button class="button button-secondary" @onclick="PreviousCue" disabled="@(CurrentLineIndex == 0 || Lines.Count == 0)">← Vorige</button><button class="button button-outline" @onclick="TriggerRedirectAsync" disabled="@(!_redirectGenerator.HasRedirects)" title="@(_redirectGenerator.HasRedirects ? "Nieuwe regieaanwijzing" : "Laad eerst een script met gesproken tekst")">Take 2 Redirect <span>✳</span></button><button class="button button-primary button-next" @onclick="AdvanceCueAsync">@(Lines.Count > 0 && CurrentLineIndex == Lines.Count - 1 ? "Herstart scène" : "Volgende cue →")</button></div>
+            </section>
+        }
+        <footer class="app-footer"><span>Cold Read Studio <i>·</i> gemaakt voor het moment vóór de take</span><span>@(ActiveTab == "script" ? "01" : ActiveTab == "prep" ? "02" : "03") <i>/</i> 03</span></footer>
+    </main>
+</div>
+
+@code {
+    private const string DefaultScript = @"CLAIRE: En, heb jij al een keuze gemaakt?
+ERNEST: Ik denk dat ik nog eens voor de lunch van de week ga gaan.
+CLAIRE: (licht twijfelend) Ah ja?
+ERNEST: Absoluut. Vorige keer was die werkelijk delicieus. Ik vertrouw de chef hier echt.
+OBER: Goedemiddag, mevrouw. Meneer. Mag ik u even meenemen door onze wijnselectie?
+ERNEST: Met alle plezier!
+OBER: We beschikken over een bijzonder mooie selectie wijnen uit enkele gerenommeerde wijnstreken. Voor de liefhebbers van wit hebben we onder andere verfijnde Chardonnays uit de Bourgogne, met een mooie volle afdronk, maar ook frisse, elegante Sauvignon Blancs uit de Loirestreek. Wie liever rood drinkt, kan ik zeker onze selectie uit Piemonte aanbevelen. Daar hebben we enkele prachtige Barolo's en Barbera's, met een rijk en karaktervol aroma. Uiteraard hangt de keuze ook een beetje af van uw smaak en van de gerechten die u straks wenst te bestellen, weten jullie al wat jullie zouden willen en mag ik u eventueel iets aanbevelen?
+ERNEST: Heb jij al iets op het oog?
+CLAIRE: Mag ik misschien eerst even vragen wat de lunch van de week precies inhoudt?
+OBER: Uiteraard, mevrouw. Deze week presenteren we u een bijzonder exclusieve creatie van onze chef: een trio van excrementen van antiloop, civetkat en cavia, geserveerd op een verfijnd bedje van veldsla.
+ERNEST: Klinkt bijzonder interessant, voor mij mag u dat alvast noteren.
+CLAIRE: (twijfelend maar beleefd) Ja... voor mij ook graag.
+OBER: Een uitstekende keuze, mevrouw. Bij dit gerecht zou ik u overigens met plezier onze houtgerijpte Chardonnay uit de Bourgogne aanbevelen. De zachte, volle aroma's vormen een bijzonder mooi contrast met de uitgesproken aardse toetsen van het gerecht.
+ERNEST: Perfect. Dan nemen we die er graag bij.
+OBER: Perfect. Dan noteer ik twee keer de lunch van de week en twee glazen houtgerijpte Chardonnay uit Bourgongne. Ik kom zo meteen bij u terug.
+CLAIRE: Excermenten?
+ERNEST: Ja ik ken dat ook niet, maar dat zal wel een of andere delicatesse zijn zeker. Daarnaast heb ik al eens cavia gegeten toen ik op zakenreis was naar Peru, echt een goei vlezeke.
+OBER: Uw Chardonnay, mevrouw, meneer. Ik wens u alvast een aangename degustatie.
+ERNEST: Dank u wel.
+ERNEST: Ik vind dat toch zo leuk aan dit restaurant hé. Je krijgt hier toch altijd iets voorgeschoteld dat je nergens anders vindt.
+OBER: Mevrouw, meneer. Uw degustatiemenu.
+OBER: Zoals u ziet, heeft onze chef gekozen voor een zeer natuurlijke presentatie, zonder er al te veel kak aan te hangen. De drie verschillende texturen en aroma's komen hier volledig tot hun recht.
+OBER: We beginnen met de antiloop, vervolgens de civetkat en we sluiten af met de cavia. Ik raad u aan om ze in deze volgorde te degusteren, zodat u de smaakontwikkeling optimaal kunt ervaren.
+ERNEST: Indrukwekkend!
+OBER: Dank u, meneer. Onze chef heeft hier bijzonder lang aan gewerkt. Laat het smaken.
+CLAIRE: Ernest?...
+ERNEST: Ja?
+CLAIRE: Dat lijkt nu toch gewoon op kak?
+ERNEST: SSSHT! Niet zo luid.
+ERNEST: Kijk eens rond. Iedereen eet het met smaak op. Het zal wel een bepaalde bereiding zijn.
+CLAIRE: Ik weet het toch niet hoor...
+ERNEST: Kom geef het een kans. De chef weet echt wel wat hij doet.
+CLAIRE: En??
+ERNEST: Bijzonder...
+CLAIRE: Bijzonder lekker?
+ERNEST: Bijzonder... intens.
+CLAIRE: (geforceerde glimlach) Ja..., ik proef vooral de aardse toetsen.
+GAST: Prachtig! Vooral die van de civetkat. Wat een explosie aan smaak!
+OBER: En, mevrouw, meneer? Bevalt onze creatie u?
+ERNEST: Wel uhm. het is... een bijzondere ervaring.
+OBER: Dat horen we graag, het is dan ook vers geperst! Mag ik vragen welke van de drie uw voorkeur geniet?
+ERNEST: Ik denk dat we toch vooral de... Chardonnay appreciëren.";
+    private static readonly HashSet<string> FemaleNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Aafje", "Amber", "Amelie", "Amy", "Anna", "Anne", "Aya", "Charlotte", "Claire", "Clara", "Elise", "Ella", "Emma", "Eva", "Fenna", "Femke", "Hanne", "Hanneke", "Julia", "Julie", "Laura", "Lena", "Lieve", "Lisa", "Louise", "Marie", "Mila", "Nora", "Noor", "Olivia", "Roos", "Sanne", "Sara", "Sarah", "Sofie", "Sophie", "Tess", "Yara"
+    };
+    private static readonly HashSet<string> MaleNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Arnaud", "Bram", "Daan", "David", "Ernest", "Finn", "Jasper", "Jens", "Jules", "Lars", "Lucas", "Maarten", "Mathis", "Milan", "Noah", "Oscar", "Pieter", "Ruben", "Sam", "Thomas", "Victor", "William", "Xander"
+    };
+    private static readonly string[] Redirects = [
+        "Speel het als een sommelier die koste wat het kost status wil houden.",
+        "Verlaag je stemvolume bij elke zin tot je op 'Bijzonder... intens.' bijna fluistert.",
+        "Doe alsof je al zeker weet dat Claire het niet gaat lusten — jij blijft overdreven trots.",
+        "Houd je rug recht en je glimlach volledig bevroren vanaf het moment dat de stolpen opengaan.",
+        "Spreek de Peru-anekdote uit alsof je een internationale fijnproever bent met een geheime clubkaart.",
+        "Maak van 'SSSHT! Niet zo luid.' een echte paniekreactie omdat je bang bent voor de ober.",
+        "Laat een extra lange, ongemakkelijke stilte vallen tussen 'Bijzonder...' en 'intens.'.",
+        "Speel de laatste zin ('Chardonnay appreciëren') kurkdroog, zonder zelf te lachen.",
+        "Alsof de ober een machtige chef is die jou persoonlijk een gunst doet door jullie te bedienen."
+    ];
+    private readonly List<ScriptLine> Lines = [];
+    private readonly RedirectGenerator _redirectGenerator = new();
+    private readonly List<string> Characters = [];
+    private readonly HashSet<int> RevealedLines = [];
+    private readonly List<PrepPhase> PrepPhases = [];
+    private readonly Dictionary<string, string> CharacterVoiceGenders = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string> CharacterVoices = new(StringComparer.OrdinalIgnoreCase);
+    private BrowserVoice[] AvailableVoices = [];
+    private string VoiceStatus = "";
+    private bool _voiceSupportAvailable;
+    private bool IsImporting;
+    private bool ImportFailed;
+    private int _uploadKey;
+    private string ImportMessage = "";
+    private string ScriptText = DefaultScript;
+    private string SelectedCharacter = "ERNEST";
+    private string Visibility = "full";
+    private string ActiveTab = "script";
+    private string ActiveRedirect = "";
+    private string ParseStatus = "0 regels geparst";
+    private string _parsedScript = "";
+    private int CurrentLineIndex;
+    private int PrepDuration = 90;
+    private int PrepRemaining = 90;
+    private int LastPhaseIndex = -1;
+    private bool PrepRunning;
+    private bool TtsEnabled;
+    private bool AutoRunEnabled;
+    private string AutoRunStatus = "";
+    private int _cueGeneration;
+    private Timer? _prepTimer;
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<Home>? _selfReference;
+
+    private string VisibilityLabel => Visibility switch { "dimmed" => "Dimmen", "hidden" => "Verbergen", _ => "Markeren" };
+    private int Elapsed => PrepDuration - PrepRemaining;
+    private int ActivePhaseIndex => PrepRemaining == 0 ? PrepPhases.Count - 1 : Math.Max(0, PrepPhases.FindIndex(phase => Elapsed >= phase.Start && Elapsed < phase.End));
+    private string PhaseTitle => PrepRemaining == 0 ? "Prep klaar — Start Take 1" : !PrepRunning && Elapsed == 0 ? "Klaar om te starten" : $"Fase {ActivePhaseIndex + 1}: {PrepPhases[ActivePhaseIndex].Name}";
+    private string PhasePrompt => PrepRemaining == 0 ? "Neem één rustige ademhaling en klik door naar de Runner." : !PrepRunning && Elapsed == 0 ? "Druk op Start om de 4 fases te doorlopen. Bij elke fasewissel hoor je een zachte bel." : PrepPhases[ActivePhaseIndex].Prompt;
+    private double ProgressPercent => PrepDuration == 0 ? 0 : Math.Clamp(Elapsed * 100d / PrepDuration, 0, 100);
+    private double RunnerProgress => Lines.Count == 0 ? 0 : (CurrentLineIndex + 1d) / Lines.Count * 100;
+    private string PrepProgressStyle => $"width:{ProgressPercent.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}%";
+    private string RunnerProgressStyle => $"width:{RunnerProgress.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}%";
+
+    protected override void OnInitialized()
+    {
+        ParseScript();
+        BuildPrepPhases();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./cold-read.js");
+            var savedVoiceGenders = await _module.InvokeAsync<Dictionary<string, string>>("loadVoiceGenders");
+            foreach (var (character, gender) in savedVoiceGenders)
+            {
+                if (IsValidVoiceGender(gender))
+                {
+                    CharacterVoiceGenders[character] = gender;
+                }
+            }
+            var savedVoices = await _module.InvokeAsync<VoiceStorageResult>("loadCharacterVoices");
+            foreach (var (character, voice) in savedVoices.Voices) CharacterVoices[character] = voice;
+            VoiceStatus = savedVoices.Message;
+            _selfReference ??= DotNetObjectReference.Create(this);
+            var voiceInfo = await _module.InvokeAsync<BrowserVoiceInfo>("watchVoices", _selfReference);
+            _voiceSupportAvailable = voiceInfo.Supported;
+            AvailableVoices = voiceInfo.Voices;
+            if (!_voiceSupportAvailable) VoiceStatus = "Deze browser ondersteunt geen voorleesstemmen.";
+            else if (AvailableVoices.Length == 0) VoiceStatus = "Er zijn nog geen browserstemmen beschikbaar. Controleer de spraakinstellingen van je apparaat.";
+            StateHasChanged();
+        }
+    }
+
+    private void ParseScript()
+    {
+        Lines.Clear();
+        Characters.Clear();
+        RevealedLines.Clear();
+        foreach (var rawLine in ScriptText.Split('\n'))
+        {
+            var trimmed = rawLine.Trim();
+            if (string.IsNullOrWhiteSpace(trimmed)) continue;
+            var match = System.Text.RegularExpressions.Regex.Match(trimmed, @"^([\p{L}\p{N} _.'’\-]{1,28})\s*:\s*(.+)$");
+            if (match.Success)
+            {
+                var speaker = match.Groups[1].Value.Trim().ToUpperInvariant();
+                Lines.Add(new ScriptLine(speaker, match.Groups[2].Value.Trim()));
+                if (!Characters.Contains(speaker))
+                {
+                    Characters.Add(speaker);
+                    CharacterVoiceGenders.TryAdd(speaker, InferVoiceGender(speaker));
+                }
+            }
+            else if (Lines.Count > 0)
+            {
+                Lines[^1] = Lines[^1] with { Text = $"{Lines[^1].Text} {trimmed}" };
+            }
+        }
+
+        if (!Characters.Contains(SelectedCharacter)) SelectedCharacter = Characters.Contains("ERNEST") ? "ERNEST" : Characters.FirstOrDefault() ?? "";
+        CurrentLineIndex = 0;
+        ParseStatus = $"{Lines.Count} regels geparst · {Characters.Count} personages";
+        _parsedScript = ScriptText;
+        ResetRedirects();
+    }
+
+    private async Task ImportScriptAsync(InputFileChangeEventArgs args)
+    {
+        if (IsImporting) return;
+        IsImporting = true;
+        ImportMessage = "Bestand wordt ingelezen…";
+        ImportFailed = false;
+        try
+        {
+            var file = args.File;
+            if (file.Size == 0) throw new InvalidDataException("Het bestand is leeg.");
+            if (file.Size > ScriptImportService.MaxFileBytes) throw new InvalidDataException("Het bestand is te groot. Kies een bestand van maximaal 10 MB.");
+            await using var input = file.OpenReadStream(ScriptImportService.MaxFileBytes);
+            using var buffer = new MemoryStream();
+            await input.CopyToAsync(buffer);
+            buffer.Position = 0;
+            var imported = await Task.Run(() => ScriptImportService.Import(buffer, file.Name));
+            ScriptText = imported.Text;
+            ParseScript();
+            ImportMessage = $"Bestand ingelezen: {imported.CueCount} cues en {imported.CharacterCount} personages. Controleer de voorvertoning en pas de tekst zo nodig aan.";
+        }
+        catch (InvalidDataException error)
+        {
+            Logger.LogWarning(error, "Scriptbestand kon niet worden geïmporteerd");
+            ImportFailed = true;
+            ImportMessage = error.Message;
+        }
+        catch (Exception error)
+        {
+            Logger.LogError(error, "Scriptbestand kon niet worden geïmporteerd");
+            ImportFailed = true;
+            ImportMessage = "Het bestand kon niet worden gelezen. Controleer of het geldig en niet beveiligd is, en probeer opnieuw. Je huidige script is behouden.";
+        }
+        finally
+        {
+            IsImporting = false;
+            _uploadKey++;
+        }
+    }
+
+    private void RestoreDefault()
+    {
+        ImportMessage = "";
+        ScriptText = DefaultScript;
+        SelectedCharacter = "ERNEST";
+        ParseScript();
+    }
+
+    private void ClearScript()
+    {
+        ImportMessage = "";
+        ScriptText = "";
+        ParseScript();
+    }
+
+    private void SelectCharacter(string character)
+    {
+        if (SelectedCharacter == character) return;
+        SelectedCharacter = character;
+        RevealedLines.Clear();
+        ResetRedirects();
+    }
+
+    private string GetVoiceGender(string character) => CharacterVoiceGenders.TryGetValue(character, out var gender) ? gender : InferVoiceGender(character);
+
+    private static string InferVoiceGender(string character)
+    {
+        var firstName = character.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.Trim('.', '-', '_') ?? "";
+        if (FemaleNames.Contains(firstName)) return "female";
+        if (MaleNames.Contains(firstName) || firstName is "OBER" or "GAST") return "male";
+        return "female";
+    }
+
+    private static bool IsValidVoiceGender(string? gender) => gender is "female" or "male";
+
+    private async Task SetCharacterVoiceGenderAsync(string character, string gender)
+    {
+        if (!IsValidVoiceGender(gender)) return;
+        CharacterVoiceGenders[character] = gender;
+        CharacterVoices.Remove(character);
+        if (_module is not null)
+        {
+            await _module.InvokeVoidAsync("saveVoiceGenders", CharacterVoiceGenders);
+            VoiceStatus = await _module.InvokeAsync<string>("saveCharacterVoices", CharacterVoices);
+        }
+    }
+
+    private string GetCharacterVoice(string character) => CharacterVoices.TryGetValue(character, out var voice) ? voice : "";
+
+    private async Task SetCharacterVoiceAsync(string character, string? voice)
+    {
+        if (string.IsNullOrEmpty(voice)) CharacterVoices.Remove(character);
+        else if (AvailableVoices.Any(item => item.Id == voice)) CharacterVoices[character] = voice;
+        else return;
+        if (_module is not null) VoiceStatus = await _module.InvokeAsync<string>("saveCharacterVoices", CharacterVoices);
+    }
+
+    private async Task PreviewCharacterVoiceAsync(string character)
+    {
+        if (_module is null) return;
+        var line = Lines.FirstOrDefault(item => item.Speaker == character);
+        var text = line is null ? "Dit is een voorbeeld van mijn stem." : System.Text.RegularExpressions.Regex.Replace(line.Text, @"\([^)]*\)", "").Trim();
+        if (string.IsNullOrWhiteSpace(text)) text = "Dit is een voorbeeld van mijn stem.";
+        VoiceStatus = await _module.InvokeAsync<string>("speak", text, GetVoiceGender(character), null, 0, GetCharacterVoice(character)) ?? "";
+    }
+
+    [JSInvokable]
+    public Task OnVoicesChanged(BrowserVoice[] voices) => InvokeAsync(() =>
+    {
+        AvailableVoices = voices;
+        VoiceStatus = voices.Length == 0 ? "Er zijn nog geen browserstemmen beschikbaar. Controleer de spraakinstellingen van je apparaat." : "";
+        StateHasChanged();
+    });
+
+    private void SetVisibility(string visibility)
+    {
+        Visibility = visibility;
+        RevealedLines.Clear();
+    }
+
+    private void ToggleVisibility() => SetVisibility(Visibility == "hidden" ? "full" : "hidden");
+    private void ToggleReveal(int index)
+    {
+        if (Visibility != "hidden" || index < 0 || index >= Lines.Count || Lines[index].Speaker != SelectedCharacter) return;
+        if (!RevealedLines.Add(index)) RevealedLines.Remove(index);
+    }
+    private void ToggleActiveReveal()
+    {
+        if (Visibility == "hidden" && Lines.Count > 0) ToggleReveal(CurrentLineIndex);
+    }
+
+    private async Task SwitchTab(string tab)
+    {
+        var leavingScript = ActiveTab == "script" && tab != "script";
+        ActiveTab = tab;
+        if (tab != "runner" || leavingScript)
+        {
+            await StopAutoRunAsync();
+            AutoRunStatus = "";
+        }
+    }
+
+    private void ResetRedirects()
+    {
+        ActiveRedirect = "";
+        _redirectGenerator.Reset(
+            Lines.Select(line => new RedirectLine(line.Speaker, line.Text)),
+            SelectedCharacter,
+            _parsedScript == DefaultScript && SelectedCharacter == "ERNEST" ? Redirects : null);
+    }
+
+    private async Task TriggerRedirectAsync()
+    {
+        var redirect = _redirectGenerator.Next();
+        if (redirect is null) return;
+        ActiveRedirect = redirect;
+        if (_module is not null) await _module.InvokeVoidAsync("chime", 660);
+    }
+    private void DismissRedirect() => ActiveRedirect = "";
+
+    private void BuildPrepPhases()
+    {
+        var contextEnd = Math.Min(30, (int)Math.Round(PrepDuration * 0.34));
+        var anchorsEnd = contextEnd + (int)Math.Round(PrepDuration * 0.22);
+        var spineEnd = anchorsEnd + (int)Math.Round(PrepDuration * 0.24);
+        PrepPhases.Clear();
+        PrepPhases.AddRange([
+            new PrepPhase("Context", 0, contextEnd, "Scan het script: wie ben je, wat gebeurt er en wat wil Ernest bereiken?"),
+            new PrepPhase("Ankers", contextEnd, anchorsEnd, "Zet je openingszin en slotzin vast voor scherp oogcontact."),
+            new PrepPhase("Eén ruggengraat", anchorsEnd, spineEnd, "Kies één actief doel en één fysiek anker."),
+            new PrepPhase("Adem & Valkuilen", spineEnd, PrepDuration, "Check lastige woorden, adem laag uit en laat je schouders zakken.")
+        ]);
+    }
+
+    private void SetDuration(int duration)
+    {
+        PrepDuration = duration;
+        ResetPrep();
+    }
+
+    private void TogglePrep()
+    {
+        if (PrepRunning)
+        {
+            _prepTimer?.Dispose();
+            _prepTimer = null;
+            PrepRunning = false;
+            return;
+        }
+        if (PrepRemaining <= 0) ResetPrep();
+        PrepRunning = true;
+        _prepTimer = new Timer(_ => _ = InvokeAsync(TickPrep), null, 1000, 1000);
+    }
+
+    private async Task TickPrep()
+    {
+        if (!PrepRunning) return;
+        PrepRemaining = Math.Max(0, PrepRemaining - 1);
+        var phase = Math.Max(0, ActivePhaseIndex);
+        if (phase != LastPhaseIndex)
+        {
+            LastPhaseIndex = phase;
+            if (_module is not null) await _module.InvokeVoidAsync("chime", 520 + phase * 85);
+        }
+        if (PrepRemaining == 0)
+        {
+            PrepRunning = false;
+            _prepTimer?.Dispose();
+            _prepTimer = null;
+            if (_module is not null) await _module.InvokeVoidAsync("chime", 784);
+        }
+        StateHasChanged();
+    }
+
+    private void ResetPrep()
+    {
+        _prepTimer?.Dispose();
+        _prepTimer = null;
+        PrepRunning = false;
+        PrepRemaining = PrepDuration;
+        LastPhaseIndex = -1;
+        BuildPrepPhases();
+    }
+
+    private bool IsPhaseDone(PrepPhase phase) => PrepRemaining == 0 || Elapsed >= phase.End;
+    private static string FormatTime(int seconds) => $"{seconds / 60:00}:{seconds % 60:00}";
+
+    private async Task AdvanceCueAsync()
+    {
+        if (Lines.Count == 0) return;
+        CurrentLineIndex = CurrentLineIndex < Lines.Count - 1 ? CurrentLineIndex + 1 : 0;
+        await StartCurrentCueAsync();
+    }
+
+    private async Task PreviousCue()
+    {
+        if (CurrentLineIndex <= 0) return;
+        CurrentLineIndex--;
+        await StartCurrentCueAsync();
+    }
+
+    private async Task JumpToMyCue()
+    {
+        if (Lines.Count == 0 || string.IsNullOrWhiteSpace(SelectedCharacter)) return;
+        var next = Enumerable.Range(CurrentLineIndex + 1, Math.Max(0, Lines.Count - CurrentLineIndex - 1)).FirstOrDefault(index => Lines[index].Speaker == SelectedCharacter, -1);
+        if (next < 0) next = Lines.FindIndex(line => line.Speaker == SelectedCharacter);
+        if (next >= 0) CurrentLineIndex = next;
+        await StartCurrentCueAsync();
+    }
+
+    private async Task RestartRunner()
+    {
+        CurrentLineIndex = 0;
+        await StartCurrentCueAsync();
+    }
+
+    private async Task HandleRunnerKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key is " " or "Spacebar" or "ArrowRight") await AdvanceCueAsync();
+        else if (args.Key == "ArrowLeft") await PreviousCue();
+    }
+
+    private async Task CycleVisibility()
+    {
+        var order = new[] { "full", "dimmed", "hidden" };
+        SetVisibility(order[(Array.IndexOf(order, Visibility) + 1) % order.Length]);
+        await Task.CompletedTask;
+    }
+
+    private async Task ToggleSpeechAsync()
+    {
+        if (AutoRunEnabled)
+        {
+            await StopAutoRunAsync();
+            TtsEnabled = false;
+            return;
+        }
+        TtsEnabled = !TtsEnabled;
+        await StartCurrentCueAsync();
+    }
+
+    private async Task ToggleAutoRunAsync()
+    {
+        if (AutoRunEnabled)
+        {
+            await StopAutoRunAsync();
+            AutoRunStatus = "Automatisch doorspelen gestopt.";
+            return;
+        }
+        if (Lines.Count == 0) return;
+        if (_module is null)
+        {
+            AutoRunStatus = "De spraakfuncties laden nog. Probeer het opnieuw.";
+            return;
+        }
+        var support = await _module.InvokeAsync<string>("automationSupport");
+        if (!string.IsNullOrEmpty(support))
+        {
+            AutoRunStatus = support;
+            return;
+        }
+        _selfReference ??= DotNetObjectReference.Create(this);
+        AutoRunEnabled = true;
+        TtsEnabled = true;
+        await StartCurrentCueAsync();
+    }
+
+    private async Task StartCurrentCueAsync()
+    {
+        var generation = ++_cueGeneration;
+        if (_module is null) return;
+        await _module.InvokeVoidAsync("stopListening");
+        if (generation != _cueGeneration) return;
+        await _module.InvokeVoidAsync("stopSpeech");
+        if (generation != _cueGeneration || Lines.Count == 0) return;
+
+        var line = Lines[CurrentLineIndex];
+        var cleanText = System.Text.RegularExpressions.Regex.Replace(line.Text, @"\([^)]*\)", "").Trim();
+        if (AutoRunEnabled && line.Speaker == SelectedCharacter)
+        {
+            AutoRunStatus = "Microfoon luistert: spreek je regel tot en met de laatste woorden. Je kunt ook handmatig verder.";
+            if (string.IsNullOrWhiteSpace(cleanText))
+            {
+                AutoRunStatus = "Deze cue bevat geen gesproken tekst. Ga handmatig naar de volgende cue.";
+                return;
+            }
+            await _module.InvokeVoidAsync("startListening", cleanText, _selfReference, generation);
+        }
+        else if (line.Speaker != SelectedCharacter && (TtsEnabled || AutoRunEnabled))
+        {
+            if (string.IsNullOrWhiteSpace(cleanText))
+            {
+                AutoRunStatus = "Deze cue bevat geen gesproken tekst. Ga handmatig naar de volgende cue.";
+                return;
+            }
+            if (AutoRunEnabled) AutoRunStatus = $"{line.Speaker} leest voor. Daarna volgt automatisch de volgende cue.";
+            var error = await _module.InvokeAsync<string?>("speak", cleanText, GetVoiceGender(line.Speaker), AutoRunEnabled ? _selfReference : null, generation, GetCharacterVoice(line.Speaker));
+            if (generation != _cueGeneration) return;
+            if (!string.IsNullOrEmpty(error))
+            {
+                if (AutoRunEnabled) await StopAutoRunAsync();
+                AutoRunStatus = error;
+            }
+        }
+        else if (AutoRunEnabled)
+        {
+            AutoRunStatus = "Wacht op de volgende cue.";
+        }
+    }
+
+    [JSInvokable]
+    public async Task OnAutoCueEvent(int generation, string eventName, string? detail)
+    {
+        if (!AutoRunEnabled || ActiveTab != "runner" || generation != _cueGeneration) return;
+        if (eventName == "error")
+        {
+            await StopAutoRunAsync();
+            AutoRunStatus = detail ?? "Automatisch doorspelen is gestopt door een spraakfout.";
+        }
+        else if (eventName == "complete")
+        {
+            if (CurrentLineIndex >= Lines.Count - 1)
+            {
+                await StopAutoRunAsync();
+                AutoRunStatus = "Einde scène. Automatisch doorspelen is gestopt.";
+            }
+            else
+            {
+                CurrentLineIndex++;
+                await StartCurrentCueAsync();
+            }
+        }
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task StopAutoRunAsync()
+    {
+        AutoRunEnabled = false;
+        var generation = ++_cueGeneration;
+        if (_module is not null)
+        {
+            await _module.InvokeVoidAsync("stopListening");
+            if (generation == _cueGeneration) await _module.InvokeVoidAsync("stopSpeech");
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _prepTimer?.Dispose();
+        if (_module is not null)
+        {
+            try
+            {
+                await StopAutoRunAsync();
+                await _module.InvokeVoidAsync("unwatchVoices");
+                await _module.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // The browser has already disconnected and released its microphone.
+            }
+        }
+        _selfReference?.Dispose();
+    }
+
+    public sealed record BrowserVoice(string Id, string Name, string Language);
+    public sealed record BrowserVoiceInfo(bool Supported, BrowserVoice[] Voices);
+    public sealed record VoiceStorageResult(Dictionary<string, string> Voices, string Message);
+    private sealed record ScriptLine(string Speaker, string Text);
+    private sealed record PrepPhase(string Name, int Start, int End, string Prompt);
+}
