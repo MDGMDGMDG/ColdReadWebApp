@@ -126,3 +126,42 @@ test('stopping pending speech prevents stale voice playback', async () => {
     assert.equal(spoken.length, 0);
     assert.equal(listeners.size, 0);
 });
+
+test('speech rate is applied, persisted and limited to supported values', async () => {
+    setup();
+    assert.equal(module.loadSpeechRate(), 1);
+    await module.speak('Hallo', 'female', null, 0, '', 1.5);
+    assert.ok(Math.abs(spoken[0].rate - 0.98 * 1.5) < 1e-9);
+    await module.speak('Hallo', 'female', null, 0, '', 9);
+    assert.ok(Math.abs(spoken[1].rate - 0.98) < 1e-9);
+    await module.speak('Hallo', 'female');
+    assert.ok(Math.abs(spoken[2].rate - 0.98) < 1e-9);
+    module.saveSpeechRate(0.75);
+    assert.equal(module.loadSpeechRate(), 0.75);
+    storage.set('cold-read.speech-rate', 'snel');
+    assert.equal(module.loadSpeechRate(), 1);
+    module.saveSpeechRate(3);
+    assert.equal(module.loadSpeechRate(), 1);
+});
+
+test('difficult lines are saved without duplicates and survive corrupt or blocked storage', () => {
+    setup();
+    assert.deepEqual(module.loadDifficultLines(), []);
+    assert.equal(module.saveDifficultLines(['MIKE\u001fHallo', 'MIKE\u001fHallo', '', 7, 'ANNA\u001fDag']), '');
+    assert.deepEqual(module.loadDifficultLines(), ['MIKE\u001fHallo', 'ANNA\u001fDag']);
+    module.saveDifficultLines(Array.from({ length: 520 }, (_, index) => `K${index}`));
+    const loaded = module.loadDifficultLines();
+    assert.equal(loaded.length, 500);
+    assert.equal(loaded.at(-1), 'K519');
+    const oldWarn = console.warn;
+    console.warn = () => {};
+    try {
+        storage.set('cold-read.difficult-lines', '{kapot');
+        assert.deepEqual(module.loadDifficultLines(), []);
+        storage.set('cold-read.difficult-lines', '{"a":1}');
+        assert.deepEqual(module.loadDifficultLines(), []);
+        window.localStorage.setItem = () => { throw new Error('blocked'); };
+        assert.match(module.saveDifficultLines(['X']), /opslaan is geblokkeerd/);
+        assert.doesNotThrow(() => module.saveSpeechRate(1.25));
+    } finally { console.warn = oldWarn; }
+});

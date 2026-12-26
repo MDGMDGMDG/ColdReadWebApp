@@ -39,7 +39,7 @@ test('light theme switches page, panel, text, accent and browser color scheme', 
 
 test('custom palette and both font settings survive reload', () => {
     const { tokens } = setup();
-    const settings = { theme: 'custom', background: '#112233', surface: '#223344', text: '#ffffff', accent: '#aabbcc', font: 'serif', cueFont: 'system', textScale: 140, cueSize: 54 };
+    const settings = { mode: 'pro', theme: 'custom', background: '#112233', surface: '#223344', text: '#ffffff', accent: '#aabbcc', font: 'serif', cueFont: 'system', textScale: 140, cueSize: 54 };
     appearance.save(settings);
     tokens.clear();
     const loaded = appearance.load();
@@ -109,6 +109,32 @@ test('reset restores all default settings', () => {
     assert.equal(result.settings.cueSize, 31);
     assert.equal(result.settings.cueFont, 'mono');
     assert.equal(result.settings.textScale, 100);
+});
+
+test('first visit uses the simple version and marks the page for it', () => {
+    setup();
+    const result = appearance.load();
+    assert.equal(result.settings.mode, 'simple');
+    assert.equal(document.documentElement.dataset.ui, 'simple');
+    assert.equal(document.documentElement.dataset.scheme, 'dark');
+});
+
+test('pro version and light scheme survive reload, invalid modes fall back to simple', () => {
+    setup();
+    appearance.save({ mode: 'pro', theme: 'light' });
+    const loaded = appearance.load();
+    assert.equal(loaded.settings.mode, 'pro');
+    assert.equal(document.documentElement.dataset.ui, 'pro');
+    assert.equal(document.documentElement.dataset.scheme, 'light');
+    assert.equal(appearance.normalize({ mode: 'expert' }).mode, 'simple');
+});
+
+test('closing the dialog skips focus when the trigger was removed from the page', () => {
+    let focused = 0;
+    const dialog = { open: true, close() { this.open = false; } };
+    appearance.closeDialog(dialog, { isConnected: false, focus() { focused++; } });
+    appearance.closeDialog(dialog, null);
+    assert.equal(focused, 0);
 });
 
 test('dialog uses native modal behavior and restores trigger focus on close', () => {

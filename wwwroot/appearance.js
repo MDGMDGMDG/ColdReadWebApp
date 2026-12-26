@@ -1,6 +1,6 @@
 const storageKey = "cold-read.appearance.v1";
 const defaults = Object.freeze({
-    theme: "dark", background: "#0b0d10", surface: "#181c23", text: "#f1f1ef",
+    mode: "simple", theme: "dark", background: "#0b0d10", surface: "#181c23", text: "#f1f1ef",
     accent: "#f3ad50", font: "sans", textScale: 100, cueFont: "mono", cueSize: 31,
 });
 const fonts = Object.freeze({
@@ -13,6 +13,7 @@ const fonts = Object.freeze({
 export function normalize(value) {
     const source = value && typeof value === "object" ? value : {};
     const result = { ...defaults };
+    if (["simple", "pro"].includes(source.mode)) result.mode = source.mode;
     if (["dark", "light", "custom"].includes(source.theme)) result.theme = source.theme;
     for (const key of ["background", "surface", "text", "accent"]) {
         if (typeof source[key] === "string" && /^#[0-9a-f]{6}$/i.test(source[key])) result[key] = source[key];
@@ -53,7 +54,9 @@ export function apply(value) {
     const pageText = readable(palette.background, palette.text);
     const panelText = readable(palette.surface, palette.text);
     root.dataset.theme = settings.theme;
-    root.style.colorScheme = luminance(palette.background) > 0.4 ? "light" : "dark";
+    root.dataset.ui = settings.mode;
+    root.dataset.scheme = luminance(palette.background) > 0.4 ? "light" : "dark";
+    root.style.colorScheme = root.dataset.scheme;
     const tokens = {
         "--bg": palette.background, "--surface": palette.surface, "--text": pageText,
         "--panel-text": panelText, "--muted": panelText,
@@ -101,7 +104,8 @@ export function openDialog(dialog) {
 
 export function closeDialog(dialog, trigger) {
     dialog.close();
-    trigger.focus();
+    // The trigger may have been replaced after switching between Simpel and Pro.
+    if (trigger && trigger.isConnected !== false) trigger.focus();
 }
 
 if (typeof document !== "undefined") load();

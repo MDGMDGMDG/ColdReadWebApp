@@ -1,0 +1,43 @@
+/* Pro practice tools: first-letter view, difficult lines, start from line and speech rate. */
+.visibility-control { grid-template-columns: repeat(4, 1fr); }
+.visibility-control button { overflow: hidden; padding-inline: 2px; text-overflow: ellipsis; white-space: nowrap; }
+
+.rate-picker { margin-top: 14px; }
+.rate-caption { display: block; color: var(--secondary-text); font: 600 calc(10px * var(--text-scale)) var(--ui-font); letter-spacing: .08em; }
+.rate-control { margin-top: 7px; grid-template-columns: repeat(4, 1fr); }
+
+.line-initials { letter-spacing: .18em; cursor: pointer; }
+.line-initials.revealed { letter-spacing: normal; }
+.active-dialogue.line-initials { letter-spacing: .22em; }
+.active-dialogue.line-initials.revealed { letter-spacing: -.45px; }
+
+.line-speaker { min-height: 26px; }
+.line-tools { display: flex; margin-left: auto; align-items: center; gap: 4px; }
+.from-here, .star-toggle {
+    display: inline-flex; padding: 4px 8px; align-items: center; gap: 5px;
+    border: 1px solid var(--line); border-radius: 999px;
+    color: var(--secondary-text); background: var(--surface);
+    font: 600 calc(10px * var(--text-scale)) var(--ui-font); letter-spacing: 0;
+    transition: color .2s, background .2s, border-color .2s, opacity .2s, transform .2s;
+}
+.from-here { opacity: 0; }
+.preview-line:hover .from-here, .preview-line:focus-within .from-here { opacity: 1; }
+.from-here:hover, .star-toggle:hover { color: var(--bright); border-color: var(--bright); background: var(--tint); }
+.from-here:focus-visible, .star-toggle:focus-visible { opacity: 1; outline: 2px solid var(--bright); outline-offset: 2px; }
+.star-toggle { min-width: 26px; justify-content: center; font-size: calc(12px * var(--text-scale)); }
+.star-toggle.is-on { color: var(--accent-ink); border-color: var(--theme-accent); background: var(--theme-accent); animation: star-pop .35s cubic-bezier(.34, 1.56, .64, 1); }
+.star-toggle-label { margin-left: auto; font-size: calc(11px * var(--text-scale)); }
+.preview-line.is-difficult { box-shadow: inset 3px 0 0 var(--theme-accent); }
+.focus-launch { white-space: nowrap; }
+@keyframes star-pop { 0% { transform: scale(.7); } 100% { transform: scale(1); } }
+
+@media (hover: none) {
+    .from-here { opacity: 1; }
+}
+@media (max-width: 700px) {
+    .from-here { opacity: 1; padding-inline: 6px; }
+    .visibility-control button { font-size: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .star-toggle.is-on { animation: none; }
+}

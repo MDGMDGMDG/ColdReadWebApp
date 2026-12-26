@@ -40,6 +40,54 @@ export function saveCharacterVoices(voices) {
     }
 }
 
+const speechRateStorageKey = "cold-read.speech-rate";
+const speechRates = [0.75, 1, 1.25, 1.5];
+
+function normalizeRate(rate) {
+    const value = Number(rate);
+    return speechRates.includes(value) ? value : 1;
+}
+
+export function loadSpeechRate() {
+    try {
+        return normalizeRate(window.localStorage.getItem(speechRateStorageKey) ?? 1);
+    } catch {
+        return 1;
+    }
+}
+
+export function saveSpeechRate(rate) {
+    try {
+        window.localStorage.setItem(speechRateStorageKey, String(normalizeRate(rate)));
+    } catch (error) {
+        console.warn("Voorleestempo kon niet worden opgeslagen:", error);
+    }
+}
+
+const difficultLinesStorageKey = "cold-read.difficult-lines";
+const maxDifficultLines = 500;
+
+export function loadDifficultLines() {
+    try {
+        const parsed = JSON.parse(window.localStorage.getItem(difficultLinesStorageKey) ?? "[]");
+        return Array.isArray(parsed) ? parsed.filter(key => typeof key === "string" && key.length > 0).slice(-maxDifficultLines) : [];
+    } catch (error) {
+        console.warn("Lastige regels konden niet worden geladen:", error);
+        return [];
+    }
+}
+
+export function saveDifficultLines(keys) {
+    try {
+        const unique = [...new Set((Array.isArray(keys) ? keys : []).filter(key => typeof key === "string" && key.length > 0))];
+        window.localStorage.setItem(difficultLinesStorageKey, JSON.stringify(unique.slice(-maxDifficultLines)));
+        return "";
+    } catch (error) {
+        console.warn("Lastige regels konden niet worden opgeslagen:", error);
+        return "Gemarkeerd, maar opslaan is geblokkeerd door je browser.";
+    }
+}
+
 function listVoices() {
     const voices = window.speechSynthesis.getVoices();
     const unique = new Map();
@@ -99,7 +147,7 @@ async function getAvailableVoices() {
 
 let speechRequestId = 0;
 
-export async function speak(text, requestedGender = "female", callback = null, generation = 0, selectedVoiceId = "") {
+export async function speak(text, requestedGender = "female", callback = null, generation = 0, selectedVoiceId = "", rate = 1) {
     stopSpeech();
     if (!("speechSynthesis" in window)) return "Voorlezen wordt niet ondersteund door deze browser.";
     const requestId = speechRequestId;
@@ -123,7 +171,7 @@ export async function speak(text, requestedGender = "female", callback = null, g
         utterance.lang = "nl-NL";
     }
 
-    utterance.rate = 0.98;
+    utterance.rate = 0.98 * normalizeRate(rate);
     utterance.pitch = selectedVoice || matchingVoice ? 1 : requestedGender === "male" ? 0.88 : 1.12;
     if (callback) {
         utterance.onend = () => {

@@ -1,82 +1,105 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 
-<button @ref="_trigger" type="button" class="button button-secondary settings-trigger" aria-label="Instellingen openen" aria-haspopup="dialog" @onclick="OpenAsync">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m9 3-.8 2.4-2.5.5L4 8.8l1.7 1.9v2.6L4 15.2l1.7 2.9 2.5.5L9 21h6l.8-2.4 2.5-.5 1.7-2.9-1.7-1.9v-2.6L20 8.8l-1.7-2.9-2.5-.5L15 3Z"/><circle cx="12" cy="12" r="3"/></svg>
-    <span>Instellingen</span>
-</button>
-
 <dialog @ref="_dialog" class="settings-dialog" aria-labelledby="appearance-title">
     <div class="settings-heading"><div><span class="section-kicker">JOUW STUDIO</span><h2 id="appearance-title">Instellingen</h2></div><button type="button" class="icon-button" aria-label="Instellingen sluiten" @onclick="CloseAsync">✕</button></div>
     <p class="settings-intro">Wijzigingen zijn meteen zichtbaar en worden op dit apparaat bewaard.</p>
 
     <fieldset class="settings-section">
+        <legend>Versie</legend>
+        <div class="mode-options" role="group" aria-label="Versie kiezen">
+            <button type="button" class="mode-option @(IsPro ? "" : "mode-selected")" aria-pressed="@(IsPro ? "false" : "true")" @onclick='() => ChangeModeAsync("simple")'>
+                <strong>Simpel</strong><small>Alleen het belangrijkste: tekst, rol kiezen en oefenen.</small>
+            </button>
+            <button type="button" class="mode-option @(IsPro ? "mode-selected" : "")" aria-pressed="@(IsPro ? "true" : "false")" @onclick='() => ChangeModeAsync("pro")'>
+                <strong>Pro</strong><small>Alle opties: stemmen per personage, voorvertoning, regieaanwijzingen en lettertypes.</small>
+            </button>
+        </div>
+    </fieldset>
+
+    <fieldset class="settings-section">
         <legend>Thema</legend>
         <div class="theme-options" role="group" aria-label="Thema kiezen">
-            @foreach (var theme in new[] { ("dark", "Donker"), ("light", "Licht"), ("custom", "Eigen thema") })
+            @foreach (var theme in IsPro ? new[] { ("light", "☀ Licht"), ("dark", "☾ Donker"), ("custom", "Eigen thema") } : new[] { ("light", "☀ Licht"), ("dark", "☾ Donker") })
             {
-                <button type="button" class="button button-secondary @(_settings.Theme == theme.Item1 ? "theme-selected" : "")" aria-pressed="@(_settings.Theme == theme.Item1 ? "true" : "false")" @onclick="() => ChangeThemeAsync(theme.Item1)">@theme.Item2</button>
+                <button type="button" class="button button-secondary @(_options.Theme == theme.Item1 ? "theme-selected" : "")" aria-pressed="@(_options.Theme == theme.Item1 ? "true" : "false")" @onclick="() => ChangeThemeAsync(theme.Item1)">@theme.Item2</button>
             }
         </div>
-        @if (_settings.Theme == "custom")
+        @if (IsPro && _options.Theme == "custom")
         {
             <div class="theme-colors">
-                <label>Achtergrond <input type="color" @bind="_settings.Background" @bind:after="SaveAsync" /></label>
-                <label>Panelen <input type="color" @bind="_settings.Surface" @bind:after="SaveAsync" /></label>
-                <label>Tekstkleur <input type="color" @bind="_settings.Text" @bind:after="SaveAsync" /></label>
-                <label>Accentkleur <input type="color" @bind="_settings.Accent" @bind:after="SaveAsync" /></label>
+                <label>Achtergrond <input type="color" @bind="_options.Background" @bind:after="SaveAsync" /></label>
+                <label>Panelen <input type="color" @bind="_options.Surface" @bind:after="SaveAsync" /></label>
+                <label>Tekstkleur <input type="color" @bind="_options.Text" @bind:after="SaveAsync" /></label>
+                <label>Accentkleur <input type="color" @bind="_options.Accent" @bind:after="SaveAsync" /></label>
             </div>
             <p class="helper-copy">Bij te weinig contrast wordt automatisch een leesbare tekstkleur gebruikt. Je gekozen kleuren blijven bewaard.</p>
         }
     </fieldset>
 
-    <fieldset class="settings-section">
-        <legend>Algemene tekst</legend>
-        <label class="settings-field" for="interface-font">Lettertype
-            <select id="interface-font" @bind="_settings.Font" @bind:after="SaveAsync">
-                <option value="sans">Modern (DM Sans)</option><option value="system">Systeemlettertype</option><option value="serif">Klassiek (Georgia)</option><option value="mono">Monospace (DM Mono)</option>
-            </select>
-        </label>
-        <label class="settings-field" for="interface-size">Tekstgrootte <output for="interface-size">@(_settings.TextScale)%</output>
-            <input id="interface-size" type="range" min="100" max="150" step="5" @bind="_settings.TextScale" @bind:event="oninput" @bind:after="SaveAsync" />
-        </label>
-    </fieldset>
+    @if (IsPro)
+    {
+        <fieldset class="settings-section">
+            <legend>Algemene tekst</legend>
+            <label class="settings-field" for="interface-font">Lettertype
+                <select id="interface-font" @bind="_options.Font" @bind:after="SaveAsync">
+                    <option value="sans">Modern (DM Sans)</option><option value="system">Systeemlettertype</option><option value="serif">Klassiek (Georgia)</option><option value="mono">Monospace (DM Mono)</option>
+                </select>
+            </label>
+            <label class="settings-field" for="interface-size">Tekstgrootte <output for="interface-size">@(_options.TextScale)%</output>
+                <input id="interface-size" type="range" min="100" max="150" step="5" @bind="_options.TextScale" @bind:event="oninput" @bind:after="SaveAsync" />
+            </label>
+        </fieldset>
 
-    <fieldset class="settings-section">
-        <legend>Cues en scriptvoorvertoning</legend>
-        <label class="settings-field" for="cue-font">Lettertype voor cues
-            <select id="cue-font" @bind="_settings.CueFont" @bind:after="SaveAsync">
-                <option value="mono">Script (DM Mono)</option><option value="sans">Modern (DM Sans)</option><option value="system">Systeemlettertype</option><option value="serif">Klassiek (Georgia)</option>
-            </select>
-        </label>
-        <label class="settings-field" for="cue-size">Cuegrootte <output for="cue-size">@(_settings.CueSize) px</output>
-            <input id="cue-size" type="range" min="18" max="64" step="1" @bind="_settings.CueSize" @bind:event="oninput" @bind:after="SaveAsync" />
-        </label>
-        <div class="settings-cue-preview"><span class="section-kicker">VOORBEELD CUE</span><p>Ik denk dat we toch vooral de... Chardonnay appreciëren.</p></div>
-    </fieldset>
+        <fieldset class="settings-section">
+            <legend>Cues en scriptvoorvertoning</legend>
+            <label class="settings-field" for="cue-font">Lettertype voor cues
+                <select id="cue-font" @bind="_options.CueFont" @bind:after="SaveAsync">
+                    <option value="mono">Script (DM Mono)</option><option value="sans">Modern (DM Sans)</option><option value="system">Systeemlettertype</option><option value="serif">Klassiek (Georgia)</option>
+                </select>
+            </label>
+            <label class="settings-field" for="cue-size">Cuegrootte <output for="cue-size">@(_options.CueSize) px</output>
+                <input id="cue-size" type="range" min="18" max="64" step="1" @bind="_options.CueSize" @bind:event="oninput" @bind:after="SaveAsync" />
+            </label>
+            <div class="settings-cue-preview"><span class="section-kicker">VOORBEELD CUE</span><p>Ik dacht even dat u met andere bedoelingen langs kwam...</p></div>
+        </fieldset>
+    }
     <p class="settings-status" role="status" aria-live="polite">@_status</p>
     <div class="settings-footer"><button type="button" class="button button-secondary" @onclick="ResetAsync">Herstel standaard</button><button type="button" class="button button-primary" @onclick="CloseAsync">Gereed</button></div>
 </dialog>
 
 @code {
     private ElementReference _dialog;
-    private ElementReference _trigger;
+    private ElementReference? _trigger;
     private IJSObjectReference? _module;
-    private AppearanceOptions _settings = new();
+    private AppearanceOptions _options = new();
     private string _status = "";
+
+    /// <summary>Raised after loading the saved settings and whenever the user switches between "simple" and "pro".</summary>
+    [Parameter] public EventCallback<string> ModeChanged { get; set; }
+
+    private bool IsPro => _options.Mode == "pro";
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender) return;
-        _module = await JS.InvokeAsync<IJSObjectReference>("import", "./appearance.js");
-        var result = await _module.InvokeAsync<AppearanceResult>("load");
-        _settings = result.Settings;
-        _status = result.Message;
-        StateHasChanged();
+        try
+        {
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./appearance.js");
+            var result = await _module.InvokeAsync<AppearanceResult>("load");
+            _options = result.Settings;
+            _status = result.Message;
+        }
+        finally
+        {
+            await ModeChanged.InvokeAsync(_options.Mode);
+            StateHasChanged();
+        }
     }
 
-    private async Task OpenAsync()
+    public async Task OpenAsync(ElementReference trigger)
     {
+        _trigger = trigger;
         if (_module is not null) await _module.InvokeVoidAsync("openDialog", _dialog);
     }
 
@@ -85,20 +108,28 @@
         if (_module is not null) await _module.InvokeVoidAsync("closeDialog", _dialog, _trigger);
     }
 
+    private async Task ChangeModeAsync(string mode)
+    {
+        if (_options.Mode == mode) return;
+        _options.Mode = mode;
+        await SaveAsync();
+        await ModeChanged.InvokeAsync(mode);
+    }
+
     private async Task ChangeThemeAsync(string theme)
     {
-        _settings.Theme = theme;
+        _options.Theme = theme;
         await SaveAsync();
     }
 
     private async Task SaveAsync()
     {
-        if (_module is not null) _status = await _module.InvokeAsync<string>("save", _settings);
+        if (_module is not null) _status = await _module.InvokeAsync<string>("save", _options);
     }
 
     private async Task ResetAsync()
     {
-        _settings = new();
+        _options = new() { Mode = _options.Mode };
         await SaveAsync();
     }
 
@@ -111,6 +142,7 @@
 
     public sealed class AppearanceOptions
     {
+        public string Mode { get; set; } = "simple";
         public string Theme { get; set; } = "dark";
         public string Background { get; set; } = "#0b0d10";
         public string Surface { get; set; } = "#181c23";

@@ -126,6 +126,13 @@ html, body { font-family: var(--ui-font); }
 .settings-section { min-width: 0; margin: 24px 0 0; padding: 18px 0 0; border: 0; border-top: 1px solid var(--line); }
 .settings-section legend { padding: 0 10px 0 0; font-weight: 700; }
 .theme-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.mode-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.mode-option { display: flex; padding: 14px; flex-direction: column; gap: 4px; border: 1px solid var(--line); border-radius: 12px; color: var(--panel-text); background: var(--raised); text-align: left; transition: transform .2s, border-color .2s; }
+.mode-option:hover { transform: translateY(-2px); }
+.mode-option strong { font-size: 1.05em; }
+.mode-option small { color: var(--secondary-text); line-height: 1.45; }
+.mode-option.mode-selected { border-color: var(--bright); background: var(--tint); outline: 2px solid var(--bright); outline-offset: 2px; }
+.launch-actions { grid-template-columns: 1fr; }
 .theme-options .theme-selected { outline: 2px solid var(--bright); outline-offset: 2px; }
 .theme-colors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
 .theme-colors label { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
@@ -148,6 +155,7 @@ html, body { font-family: var(--ui-font); }
     .topbar .header-actions { flex-shrink: 0; }
     .settings-trigger { padding: 8px; }
     .theme-colors { grid-template-columns: 1fr; }
+    .mode-options { grid-template-columns: 1fr; }
     .settings-dialog { padding: 18px; }
     .settings-footer { bottom: -18px; }
     .runner-controls, .preview-tools, .editor-footer, .preview-heading, .runner-toolbar { flex-wrap: wrap; }
