@@ -11,6 +11,21 @@ Via het tandwiel (**Instellingen**) kies je:
 
 Deze keuzes worden in de browser bewaard (`localStorage`).
 
+## Script importeren
+
+Je kunt een script plakken of openen als PDF, Word (`.docx`), OpenDocument (`.odt`), RTF, Final Draft (`.fdx`), Fountain of platte tekst. Oude Word-bestanden (`.doc`) moet je eerst opslaan als `.docx`. De import herkent veelgebruikte opmaak: `NAAM: tekst`, filmscripts met namen boven de tekst (met of zonder inspringing of opmaakprofielen), tabellen met naam en tekst, en toneelteksten met titelblad en rolverdeling.
+
+Alleen echte personages worden rollen. Scènekoppen (INT./EXT., Scène, Bedrijf), camera-aanwijzingen (zoals ESTABLISHING SHOT), muziek- en geluidsaanwijzingen en beschrijvingen van de omgeving of handeling worden context; overgangen zoals CUT TO: en titelpagina's worden weggelaten. Na de import staat het script in deze bewerkbare vorm:
+
+```text
+# INT. KEUKEN - OCHTEND
+[Mila staat bij het raam.]
+MILA: Goedemorgen. Wil je koffie?
+TOM: (slaperig) Graag.
+```
+
+Regels met `#` zijn scènekoppen en regels tussen `[haken]` zijn beschrijvingen. Tijdens het oefenen zie je boven de cue de huidige scène (📍) en de beschrijvingen die direct voor die zin staan; in Pro staan ze ook in de voorvertoning.
+
 ### Extra in Pro
 
 - **Beginletters**: toont van je eigen regels alleen de eerste letter van elk woord (regieaanwijzingen tussen haakjes blijven leesbaar). Klik om te spieken.
@@ -18,6 +33,18 @@ Deze keuzes worden in de browser bewaard (`localStorage`).
 - **Vanaf hier**: start de runner bij elke regel uit de voorvertoning.
 - **Voorleestempo**: laat tegenspelers voorlezen op 0,75× tot 1,5×.
 - Aan het einde van een ronde zie je hoe vaak je hebt gespiekt.
+
+## Projecten en eigen opnames
+
+Bovenaan staat een **projectkiezer**. Een project bewaart je tekst, je gekozen rol en je eigen opnames. Met **+ Nieuw** begin je een leeg project. Onder **Meer…** kun je het project hernoemen, exporteren, importeren of verwijderen. Wijzigingen worden automatisch bewaard, dus na het sluiten of vernieuwen van de pagina ga je verder waar je was.
+
+**Zelf inspreken**: je kunt de zinnen van tegenspelers opnemen met je microfoon (in Simpel bij stap 3, in Pro met 🎙 in de live voorvertoning). Je kunt ook iemand anders laten inspreken. Met **Lees de anderen voor** / TTS of handsfree doorspelen hoor je dan jouw opname in plaats van de computerstem, op het gekozen voorleestempo. Zinnen zonder opname worden nog steeds door de computer voorgelezen. Als je een zin in het script wijzigt, hoort de oude opname er niet meer bij; met **Opruimen** verwijder je zulke opnames.
+
+- Alles blijft **lokaal in deze browser** (IndexedDB) en wordt nergens geüpload. Er is geen account of database nodig.
+- De browser bewaart de gegevens per site en per browserprofiel. In een privévenster, na het wissen van sitegegevens of in een andere browser zie je ze niet. Maak daarom regelmatig een back-up met **Exporteren (ZIP)**. Met **Importeren (ZIP)** zet je een project terug of neem je het mee naar een ander apparaat. Een import wordt altijd als nieuw project toegevoegd.
+- Het ZIP-bestand bevat `cold-read-project.json` (tekst, rol en opnamegegevens), `script.txt` en de opnames in de map `audio/`.
+- Opnemen werkt alleen via HTTPS of `localhost`, en de browser vraagt eerst toestemming voor de microfoon. Een opname stopt automatisch na 60 seconden.
+- Opnames gebruiken het formaat van de browser: WebM/Opus in Chrome, Edge en Firefox, en MP4/AAC in Safari. Een opname uit de ene browser speelt niet altijd af in een andere. In dat geval leest de computerstem de zin voor.
 
 
 ## Lokaal starten
@@ -40,7 +67,7 @@ Met Node.js 22 of nieuwer:
 node --test Tests/*.test.mjs
 ```
 
-De tests controleren onder andere de instellingen (versie en thema), voorlezen en voorleestempo, stemkeuze, handsfree doorspelen, regieaanwijzingen, beginletters, lastige regels en PDF/Word/tekst-import. Controleer na publicatie ook het starten, importeren en afspelen in Edge met verbeterde beveiliging ingeschakeld.
+De tests controleren onder andere de instellingen (versie en thema), voorlezen en voorleestempo, stemkeuze, handsfree doorspelen, regieaanwijzingen, beginletters, lastige regels, het importeren van PDF/Word/OpenDocument/RTF/Final Draft/Fountain/tekst (met scènes en beschrijvingen), het lezen van scènes en context uit de scripttekst en projecten met eigen opnames (lokale opslag, opnemen, afspelen en ZIP-export/import, ook met een ZIP-bestand gemaakt door .NET). Controleer na publicatie ook het starten, importeren en afspelen in Edge met verbeterde beveiliging ingeschakeld.
 
 ## Publiceren op GitHub Pages
 
@@ -52,4 +79,4 @@ De workflow `.github/workflows/deploy-pages.yml` bouwt en publiceert de app auto
 
 De relatieve basis-URL in `wwwroot/index.html` werkt ook voor GitHub-projectpagina's. De workflow maakt na het publiceren een `404.html`-fallback voor client-side routes. Voor gratis GitHub Pages-hosting is doorgaans een openbare repository nodig.
 
-Scripts worden lokaal in de browser verwerkt en niet naar een server geüpload. Spraakherkenning en beschikbare stemmen zijn afhankelijk van browser, besturingssysteem en taalinstellingen.
+Scripts, projecten en opnames worden lokaal in de browser verwerkt en bewaard, en niet naar een server geüpload. Spraakherkenning en beschikbare stemmen zijn afhankelijk van browser, besturingssysteem en taalinstellingen.

@@ -47,12 +47,13 @@ else if (IsPro)
             {
                 <section class="view animate-enter">
                     <div class="view-heading"><div><span class="section-kicker">WERKRUIMTE 01</span><h1>De scène begint hier<span>.</span></h1><p>Laad je script, kies je rol en maak je klaar voor een frisse take.</p></div><div class="live-indicator"><span></span> STUDIO READY</div></div>
+                    <ProjectBar Variant="pro" Available="ProjectsReady" Projects="Projects" ActiveProjectId="@ActiveProjectId" ProjectName="@ProjectName" Busy="_projectBusy" RecordingCount="RecordedKeys.Count" OrphanCount="OrphanCount" Status="@ProjectStatus" StatusIsError="ProjectStatusIsError" Recording="RecordingKey is not null" RecordingStarting="RecordingStarting" RecordingStopping="RecordingStopping" RecordingSpeaker="@RecordingSpeaker" OnSwitch="SwitchProjectAsync" OnCreate="CreateProjectAsync" OnRename="RenameProjectAsync" OnDelete="DeleteProjectAsync" OnExport="ExportProjectAsync" OnImport="ImportProjectAsync" OnCleanup="CleanupOrphansAsync" OnStopRecording="StopRecordingAsync" />
                     <div class="script-layout">
                         <section class="panel script-editor">
-                            <div class="panel-heading"><div><div class="heading-with-icon"><span class="mini-icon">✳</span><h2>Scènescript</h2></div><p>Gebruik <code>PERSONAGE: Dialoog</code> of plak je eigen tekst.</p></div><div class="editor-actions"><button class="button button-quiet" @onclick="RestoreDefault" disabled="@IsImporting">Herstel standaard</button><button class="button button-quiet" @onclick="ClearScript" disabled="@IsImporting">Wissen</button><button class="button button-primary" @onclick="ParseScript" disabled="@IsImporting">Laden &amp; parsen <span>↗</span></button></div></div>
-                            <div class="script-upload"><label class="button button-secondary upload-button">⇧ @(IsImporting ? "Bestand inlezen…" : "Bestand laden")<InputFile @key="_uploadKey" OnChange="ImportScriptAsync" accept=".pdf,.docx,.txt,.md,.fountain" disabled="@IsImporting" aria-label="Scriptbestand laden" /></label><span>PDF met selecteerbare tekst, Word (.docx) of tekst · max. 10 MB</span></div>
+                            <div class="panel-heading"><div><div class="heading-with-icon"><span class="mini-icon">✳</span><h2>Scènescript</h2></div><p>Gebruik <code>PERSONAGE: Dialoog</code>, <code># Scène / plaats</code> en <code>[beschrijving]</code>, of plak je eigen tekst.</p></div><div class="editor-actions"><button class="button button-quiet" @onclick="RestoreDefault" disabled="@IsImporting">Herstel standaard</button><button class="button button-quiet" @onclick="ClearScript" disabled="@IsImporting">Wissen</button><button class="button button-primary" @onclick="ParseScript" disabled="@IsImporting">Laden &amp; parsen <span>↗</span></button></div></div>
+                            <div class="script-upload"><label class="button button-secondary upload-button">⇧ @(IsImporting ? "Bestand inlezen…" : "Bestand laden")<InputFile @key="_uploadKey" OnChange="ImportScriptAsync" accept="@ScriptImportService.SupportedExtensions" disabled="@IsImporting" aria-label="Scriptbestand laden" /></label><span>PDF met selecteerbare tekst, Word (.docx), OpenDocument, RTF, Final Draft, Fountain of tekst · max. 10 MB</span></div>
                             @if (!string.IsNullOrEmpty(ImportMessage)) { <p class="import-message @(ImportFailed ? "import-error" : "")" role="status" aria-live="polite">@ImportMessage</p> }
-                            <textarea class="script-input" rows="16" @bind="ScriptText" @bind:event="oninput" disabled="@IsImporting" aria-label="Scènescript" placeholder="@Placeholder"></textarea>
+                            <textarea class="script-input" rows="16" @bind="ScriptText" @bind:event="oninput" @bind:after="QueueProjectSave" disabled="@IsImporting" aria-label="Scènescript" placeholder="@Placeholder"></textarea>
                             <div class="editor-footer"><span>@ParseStatus</span><span class="editor-note"><span class="status-dot"></span> Bewerk de tekst en klik op Laden &amp; parsen</span></div>
                         </section>
                         <aside class="side-stack">
@@ -75,7 +76,7 @@ else if (IsPro)
                                             </article>
                                         }
                                     </div>
-                                    <p class="helper-copy voice-help">Kies per personage een browserstem of gebruik de automatische man/vrouw-keuze. Het aanbod hangt af van je apparaat.</p>
+                                    <p class="helper-copy voice-help">Kies per personage een browserstem of gebruik de automatische man/vrouw-keuze. Het aanbod hangt af van je apparaat. Wil je een echte stem? Spreek zinnen van tegenspelers zelf in met 🎙 in de live voorvertoning.</p>
                                     <div class="rate-picker"><span class="rate-caption">VOORLEESTEMPO TEGENSPELERS</span><div class="segmented-control rate-control" role="group" aria-label="Voorleestempo">@foreach (var rate in PracticeTools.SpeechRates) { var current = rate; <button class="@(SpeechRate == current ? "selected" : "")" aria-pressed="@(SpeechRate == current ? "true" : "false")" @onclick="() => SetSpeechRateAsync(current)">@FormatRate(current)</button> }</div></div>
                                     @if (!string.IsNullOrEmpty(VoiceStatus)) { <p class="voice-status" role="status">@VoiceStatus</p> }
                                 }
@@ -88,6 +89,7 @@ else if (IsPro)
                         </aside>
                     </div>
                     <section class="panel preview-panel"><div class="preview-heading"><div><span class="section-kicker">SCRIPT VIEW</span><h2>Live voorvertoning</h2></div><div class="preview-tools">@if (DifficultCount > 0) { <button class="button button-outline button-small focus-launch" @onclick="StartFocusPracticeAsync">★ Oefen lastige regels (@DifficultCount)</button> }<span class="role-chip">@(string.IsNullOrWhiteSpace(SelectedCharacter) ? "Geen personage" : $"Jij speelt: {SelectedCharacter}")</span><button class="button button-secondary button-small" @onclick="ToggleVisibility">@(Visibility == "hidden" ? "Toon mijn regels" : "Verberg mijn regels")</button></div></div>
+                        @if (!string.IsNullOrEmpty(RecordingStatus)) { <p class="recording-status @(RecordingStatusIsError ? "is-error" : "")" role="status" aria-live="polite">@RecordingStatus</p> }
                         @if (Lines.Count == 0)
                         {
                             <div class="empty-preview"><span>✳</span><p>Je scriptvoorvertoning verschijnt hier.</p></div>
@@ -103,10 +105,19 @@ else if (IsPro)
                                     var visibilityClass = mine ? Visibility switch { "dimmed" => "line-dimmed", "hidden" => "line-blurred", "initials" => "line-initials", _ => "" } : "";
                                     var revealedClass = RevealedLines.Contains(lineIndex) ? "revealed" : "";
                                     var difficult = IsDifficult(lineIndex);
+                                    @if (line.Scene.Length > 0 && (lineIndex == 0 || Lines[lineIndex - 1].Scene != line.Scene))
+                                    {
+                                        <div class="preview-scene"><span aria-hidden="true">📍</span> @line.Scene</div>
+                                    }
+                                    @foreach (var description in line.Context)
+                                    {
+                                        <p class="preview-action">@description</p>
+                                    }
                                     <article class="preview-line @(mine ? "my-line" : "") @(difficult ? "is-difficult" : "") animate-enter" style="--line-index:@lineIndex">
                                         <div class="line-speaker @(mine ? "mine" : "")">@line.Speaker @if (mine) { <span>JOUW CUE</span> }
                                             <div class="line-tools">
                                                 @if (mine) { <button type="button" class="star-toggle @(difficult ? "is-on" : "")" aria-pressed="@(difficult ? "true" : "false")" title="@(difficult ? "Lastig-markering weghalen" : "Markeer als lastig")" aria-label="@(difficult ? "Lastig-markering weghalen" : "Markeer als lastig")" @onclick="() => ToggleDifficultAsync(lineIndex)">★</button> }
+                                                else { <RecordingControls Variant="pro" Speaker="@line.Speaker" HasRecording="HasRecording(lineIndex)" IsRecording="IsRecordingLine(lineIndex)" Starting="RecordingStarting" Stopping="RecordingStopping" IsPlaying="IsPreviewing(lineIndex)" Busy="RecordingBusy" DisabledReason="@RecordingDisabledReason" OnRecord="() => StartRecordingAsync(lineIndex)" OnStop="StopRecordingAsync" OnTogglePlay="() => TogglePreviewAsync(lineIndex)" OnDelete="() => DeleteRecordingAsync(lineIndex)" /> }
                                                 <button type="button" class="from-here" title="Start de runner bij deze regel" @onclick="() => StartFromLineAsync(lineIndex)">▶ Vanaf hier</button>
                                             </div>
                                         </div>
@@ -131,10 +142,18 @@ else if (IsPro)
                         }
                         else
                         {
+                            var currentLine = Lines[CurrentLineIndex];
+                            @if (currentLine.Scene.Length > 0 || currentLine.Context.Count > 0)
+                            {
+                                <div class="cue-context" aria-label="Context van de scène">
+                                    @if (currentLine.Scene.Length > 0) { <span class="cue-scene"><span aria-hidden="true">📍</span> @currentLine.Scene</span> }
+                                    @foreach (var description in currentLine.Context) { <p class="cue-action">@description</p> }
+                                </div>
+                            }
                             @if (CurrentLineIndex > 0) { var previous = Lines[CurrentLineIndex - 1]; <div class="previous-cue"><span>VORIGE CUE · @previous.Speaker</span><p>@previous.Text</p></div> }
                             var activeMine = IsMine(CurrentLineIndex);
                             var activeDifficult = IsDifficult(CurrentLineIndex);
-                            <div class="active-cue"><div class="active-cue-meta"><span class="speaker-label">@Lines[CurrentLineIndex].Speaker</span><span class="speaker-tag @(activeMine ? "mine" : "partner")">@(activeMine ? "JOUW REGEL" : "TEGENSPELER")</span>@if (activeMine) { <button type="button" class="star-toggle star-toggle-label @(activeDifficult ? "is-on" : "")" aria-pressed="@(activeDifficult ? "true" : "false")" title="Markeer als lastig (L)" @onclick:stopPropagation="true" @onclick="() => ToggleDifficultAsync(CurrentLineIndex)">★ @(activeDifficult ? "Lastig" : "Markeer lastig")</button> }</div><p class="active-dialogue @(activeMine ? Visibility switch { "hidden" => "line-blurred", "dimmed" => "line-dimmed", "initials" => "line-initials", _ => "" } : "") @(RevealedLines.Contains(CurrentLineIndex) ? "revealed" : "")" @onclick:stopPropagation="true" @onclick="ToggleActiveRevealAsync">@DisplayText(CurrentLineIndex)</p>@if (activeMine && Visibility is "hidden" or "initials") { <span class="reveal-hint">Klik om te spieken (telt als lastig) · Spatie voor volgende cue</span> }</div>
+                            <div class="active-cue"><div class="active-cue-meta"><span class="speaker-label">@Lines[CurrentLineIndex].Speaker</span><span class="speaker-tag @(activeMine ? "mine" : "partner")">@(activeMine ? "JOUW REGEL" : "TEGENSPELER")</span>@if (HasRecording(CurrentLineIndex)) { <span class="speaker-tag own-recording" title="Deze zin wordt afgespeeld met jouw eigen opname">🎙 EIGEN OPNAME</span> }@if (activeMine) { <button type="button" class="star-toggle star-toggle-label @(activeDifficult ? "is-on" : "")" aria-pressed="@(activeDifficult ? "true" : "false")" title="Markeer als lastig (L)" @onclick:stopPropagation="true" @onclick="() => ToggleDifficultAsync(CurrentLineIndex)">★ @(activeDifficult ? "Lastig" : "Markeer lastig")</button> }</div><p class="active-dialogue @(activeMine ? Visibility switch { "hidden" => "line-blurred", "dimmed" => "line-dimmed", "initials" => "line-initials", _ => "" } : "") @(RevealedLines.Contains(CurrentLineIndex) ? "revealed" : "")" @onclick:stopPropagation="true" @onclick="ToggleActiveRevealAsync">@DisplayText(CurrentLineIndex)</p>@if (activeMine && Visibility is "hidden" or "initials") { <span class="reveal-hint">Klik om te spieken (telt als lastig) · Spatie voor volgende cue</span> }</div>
                             <div class="stage-footer"><span>Klik of gebruik <kbd>SPATIE</kbd> / <kbd>→</kbd> voor volgende cue · <kbd>L</kbd> markeer lastig</span>@if (IsLastInRun) { <span class="scene-end">@(FocusMode ? "EINDE FOCUSRONDE" : "EINDE SCÈNE") · @(_peekedThisRun.Count == 0 ? "Zonder spieken!" : $"{_peekedThisRun.Count}× gespiekt") · Tijd voor Take 2?</span> }</div>
                         }
                     </section>
@@ -166,14 +185,16 @@ else
         <main class="s-content">
             @if (!Practicing)
             {
+                <ProjectBar Variant="simple" Available="ProjectsReady" Projects="Projects" ActiveProjectId="@ActiveProjectId" ProjectName="@ProjectName" Busy="_projectBusy" RecordingCount="RecordedKeys.Count" OrphanCount="OrphanCount" Status="@ProjectStatus" StatusIsError="ProjectStatusIsError" Recording="RecordingKey is not null" RecordingStarting="RecordingStarting" RecordingStopping="RecordingStopping" RecordingSpeaker="@RecordingSpeaker" OnSwitch="SwitchProjectAsync" OnCreate="CreateProjectAsync" OnRename="RenameProjectAsync" OnDelete="DeleteProjectAsync" OnExport="ExportProjectAsync" OnImport="ImportProjectAsync" OnCleanup="CleanupOrphansAsync" OnStopRecording="StopRecordingAsync" />
+
                 <section class="s-step" style="--i:0">
                     <h1><span class="s-num">1</span> Plak je tekst</h1>
-                    <p class="s-hint">Eén zin per regel, zo: <code>NAAM: wat diegene zegt</code></p>
+                    <p class="s-hint">Eén zin per regel, zo: <code>NAAM: wat diegene zegt</code>. Een beschrijving zet je tussen <code>[haken]</code>, een nieuwe scène begint met <code>#</code>.</p>
                     <textarea class="s-script" rows="8" @bind="ScriptText" @bind:event="oninput" @bind:after="ParseScript" disabled="@IsImporting" aria-label="Tekst van de scène" placeholder="@Placeholder"></textarea>
                     <div class="s-row">
                         <label class="s-btn">
                             <span aria-hidden="true">📄</span> @(IsImporting ? "Bezig met openen…" : "Of open een bestand")
-                            <InputFile @key="_uploadKey" OnChange="ImportScriptAsync" accept=".pdf,.docx,.txt,.md,.fountain" disabled="@IsImporting" aria-label="Bestand openen (PDF, Word of tekst)" />
+                            <InputFile @key="_uploadKey" OnChange="ImportScriptAsync" accept="@ScriptImportService.SupportedExtensions" disabled="@IsImporting" aria-label="Bestand openen (PDF, Word, RTF, Final Draft of tekst)" />
                         </label>
                         <button class="s-link" @onclick="RestoreDefault" disabled="@IsImporting">Voorbeeld</button>
                         <button class="s-link" @onclick="ClearScript" disabled="@IsImporting">Wissen</button>
@@ -216,7 +237,38 @@ else
                     }
                 </section>
 
-                <button class="s-start" style="--i:2" @onclick="StartPracticeAsync" disabled="@(Lines.Count == 0 || IsImporting)">
+                @if (PartnerLineCount > 0)
+                {
+                    <details class="s-step s-record" style="--i:2">
+                        <summary>
+                            <h1><span class="s-num">3</span> Zelf inspreken <small>(mag ook overslaan)</small></h1>
+                            <span class="s-record-count" title="Ingesproken zinnen van je tegenspelers">🎙 @RecordedPartnerCount / @PartnerLineCount</span>
+                        </summary>
+                        <p class="s-hint">Spreek de zinnen van de anderen in met je eigen stem, of laat iemand anders dat doen. Zet straks “Lees de anderen voor” of Handsfree aan: dan hoor je deze opnames in plaats van de computerstem.</p>
+                        @if (!string.IsNullOrEmpty(RecordingDisabledReason))
+                        {
+                            <p class="s-message is-error">@RecordingDisabledReason</p>
+                        }
+                        <ol class="s-record-list">
+                            @for (var i = 0; i < Lines.Count; i++)
+                            {
+                                if (IsMine(i)) continue;
+                                var lineIndex = i;
+                                var partnerLine = Lines[lineIndex];
+                                <li class="@(HasRecording(lineIndex) ? "has-recording" : "") @(IsRecordingLine(lineIndex) ? "is-recording" : "")">
+                                    <p class="s-record-line"><b>@partnerLine.Speaker:</b> @partnerLine.Text</p>
+                                    <RecordingControls Variant="simple" Speaker="@partnerLine.Speaker" HasRecording="HasRecording(lineIndex)" IsRecording="IsRecordingLine(lineIndex)" Starting="RecordingStarting" Stopping="RecordingStopping" IsPlaying="IsPreviewing(lineIndex)" Busy="RecordingBusy" DisabledReason="@RecordingDisabledReason" OnRecord="() => StartRecordingAsync(lineIndex)" OnStop="StopRecordingAsync" OnTogglePlay="() => TogglePreviewAsync(lineIndex)" OnDelete="() => DeleteRecordingAsync(lineIndex)" />
+                                </li>
+                            }
+                        </ol>
+                        @if (!string.IsNullOrEmpty(RecordingStatus))
+                        {
+                            <p class="s-message @(RecordingStatusIsError ? "is-error" : "")" role="status" aria-live="polite">@RecordingStatus</p>
+                        }
+                    </details>
+                }
+
+                <button class="s-start" style="--i:3" @onclick="StartPracticeAsync" disabled="@(Lines.Count == 0 || IsImporting)">
                     <span>Start oefenen</span><span class="s-start-icon" aria-hidden="true">▶</span>
                 </button>
             }
@@ -236,12 +288,19 @@ else
 
                     <section class="s-stage @(mine ? "is-mine" : "")" tabindex="0" @ref="_stage" @onkeydown="HandleRunnerKeyDownAsync" @onkeydown:preventDefault="true" aria-label="Oefenen. Spatie of pijltje rechts voor de volgende zin.">
                         <div class="s-cue-wrap" @key="CurrentLineIndex">
+                            @if (line.Scene.Length > 0 || line.Context.Count > 0)
+                            {
+                                <div class="s-context">
+                                    @if (line.Scene.Length > 0) { <p class="s-scene"><span aria-hidden="true">📍</span> @line.Scene</p> }
+                                    @foreach (var description in line.Context) { <p class="s-action">@description</p> }
+                                </div>
+                            }
                             @if (CurrentLineIndex > 0)
                             {
                                 var previous = Lines[CurrentLineIndex - 1];
                                 <p class="s-previous"><b>@previous.Speaker:</b> @previous.Text</p>
                             }
-                            <p class="s-speaker">@(mine ? "Jouw beurt" : line.Speaker)</p>
+                            <p class="s-speaker">@(mine ? "Jouw beurt" : line.Speaker)@if (HasRecording(CurrentLineIndex)) { <span class="s-rec-badge" title="Deze zin wordt afgespeeld met jouw eigen opname">🎙 jouw opname</span> }</p>
                             @if (hidden)
                             {
                                 <p class="s-cue s-cue-hidden" role="button" @onclick="() => ToggleReveal(CurrentLineIndex)">🙈 Tik hier om je tekst te zien</p>

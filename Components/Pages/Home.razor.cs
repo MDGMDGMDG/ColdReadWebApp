@@ -47,6 +47,7 @@ public partial class Home
     private string ActiveTab = "script";
     private string ActiveRedirect = "";
     private string ParseStatus = "";
+    private int SceneCount;
     private string _parsedScript = "";
     private string Mode = "simple";
     private bool _ready;
@@ -105,6 +106,7 @@ public partial class Home
         if (firstRender)
         {
             _module = await JS.InvokeAsync<IJSObjectReference>("import", "./cold-read.js");
+            await InitializeProjectsAsync();
             var savedVoiceGenders = await _module.InvokeAsync<Dictionary<string, string>>("loadVoiceGenders");
             foreach (var (character, gender) in savedVoiceGenders)
             {
@@ -151,32 +153,21 @@ public partial class Home
         RevealedLines.Clear();
         _peekedThisRun.Clear();
         FocusMode = false;
-        foreach (var rawLine in ScriptText.Split('\n'))
+        var parsed = ScriptTextParser.Parse(ScriptText);
+        Lines.AddRange(parsed.Lines);
+        foreach (var speaker in parsed.Characters)
         {
-            var trimmed = rawLine.Trim();
-            if (string.IsNullOrWhiteSpace(trimmed)) continue;
-            var match = Regex.Match(trimmed, @"^([\p{L}\p{N} _.'’\-]{1,28})\s*:\s*(.+)$");
-            if (match.Success)
-            {
-                var speaker = match.Groups[1].Value.Trim().ToUpperInvariant();
-                Lines.Add(new ScriptLine(speaker, match.Groups[2].Value.Trim()));
-                if (!Characters.Contains(speaker))
-                {
-                    Characters.Add(speaker);
-                    CharacterVoiceGenders.TryAdd(speaker, InferVoiceGender(speaker));
-                }
-            }
-            else if (Lines.Count > 0)
-            {
-                Lines[^1] = Lines[^1] with { Text = $"{Lines[^1].Text} {trimmed}" };
-            }
+            Characters.Add(speaker);
+            CharacterVoiceGenders.TryAdd(speaker, InferVoiceGender(speaker));
         }
+        SceneCount = parsed.SceneCount;
 
         if (!Characters.Contains(SelectedCharacter)) SelectedCharacter = Characters.Contains(DefaultCharacter) ? DefaultCharacter : Characters.FirstOrDefault() ?? "";
         CurrentLineIndex = 0;
-        ParseStatus = $"{Lines.Count} regels geparst · {Characters.Count} personages";
+        ParseStatus = $"{Lines.Count} regels geparst · {Characters.Count} personages" + (SceneCount > 0 ? $" · {SceneCount} {(SceneCount == 1 ? "scène" : "scènes")}" : "");
         _parsedScript = ScriptText;
         ResetRedirects();
+        QueueProjectSave();
     }
 
     private async Task ImportScriptAsync(InputFileChangeEventArgs args)
@@ -197,9 +188,10 @@ public partial class Home
             var imported = await Task.Run(() => ScriptImportService.Import(buffer, file.Name));
             ScriptText = imported.Text;
             ParseScript();
+            var scenes = imported.SceneCount > 0 ? $" in {imported.SceneCount} {(imported.SceneCount == 1 ? "scène" : "scènes")}" : "";
             ImportMessage = IsPro
-                ? $"Bestand ingelezen: {imported.CueCount} cues en {imported.CharacterCount} personages. Controleer de voorvertoning en pas de tekst zo nodig aan."
-                : $"Gelukt: {imported.CueCount} zinnen en {imported.CharacterCount} personen gevonden.";
+                ? $"Bestand ingelezen: {imported.CueCount} cues en {imported.CharacterCount} personages{scenes}. Beschrijvingen staan tussen [haken] en worden als context getoond. Controleer de voorvertoning en pas de tekst zo nodig aan."
+                : $"Gelukt: {imported.CueCount} zinnen en {imported.CharacterCount} personen gevonden{scenes}.";
         }
         catch (InvalidDataException error)
         {
@@ -243,6 +235,7 @@ public partial class Home
         _peekedThisRun.Clear();
         FocusMode = false;
         ResetRedirects();
+        QueueProjectSave();
     }
 
     private string GetVoiceGender(string character) => CharacterVoiceGenders.TryGetValue(character, out var gender) ? gender : InferVoiceGender(character);
@@ -280,6 +273,7 @@ public partial class Home
     private async Task PreviewCharacterVoiceAsync(string character)
     {
         if (_module is null) return;
+        await StopPreviewAsync();
         var line = Lines.FirstOrDefault(item => item.Speaker == character);
         var text = line is null ? "" : CleanText(line.Text);
         if (string.IsNullOrWhiteSpace(text)) text = "Dit is een voorbeeld van mijn stem.";
@@ -403,6 +397,7 @@ public partial class Home
     {
         var leavingScript = ActiveTab == "script" && tab != "script";
         ActiveTab = tab;
+        if (leavingScript) await LeaveRecordingAsync();
         if (tab != "runner" || leavingScript)
         {
             await StopAutoRunAsync();
@@ -536,13 +531,18 @@ public partial class Home
         await _module.InvokeVoidAsync("stopListening");
         if (generation != _cueGeneration) return;
         await _module.InvokeVoidAsync("stopSpeech");
+        if (generation != _cueGeneration) return;
+        _previewGeneration++;
+        PreviewKey = null;
+        if (_projects is not null) await _projects.InvokeVoidAsync("stopPlayback");
         if (generation != _cueGeneration || ActiveTab != "runner" || Lines.Count == 0) return;
 
         var line = Lines[CurrentLineIndex];
         var cleanText = CleanText(line.Text);
         var mine = line.Speaker == SelectedCharacter;
+        var recorded = HasRecording(CurrentLineIndex) && ProjectsReady;
         if (!AutoRunEnabled && (mine || !TtsEnabled)) return;
-        if (string.IsNullOrWhiteSpace(cleanText))
+        if (!recorded && string.IsNullOrWhiteSpace(cleanText))
         {
             AutoRunStatus = "Deze zin heeft geen gesproken tekst. Ga handmatig naar de volgende.";
             return;
@@ -555,7 +555,20 @@ public partial class Home
             return;
         }
 
-        if (AutoRunEnabled) AutoRunStatus = $"{line.Speaker} praat…";
+        if (recorded && _projects is not null)
+        {
+            if (AutoRunEnabled) AutoRunStatus = $"{line.Speaker} praat (jouw opname)…";
+            var playError = await _projects.InvokeAsync<string?>("playRecording", ActiveProjectId, LineKeyAt(CurrentLineIndex), AutoRunEnabled ? _selfReference : null, generation, SpeechRate);
+            if (generation != _cueGeneration || string.IsNullOrEmpty(playError)) return;
+            if (string.IsNullOrWhiteSpace(cleanText))
+            {
+                if (AutoRunEnabled) await StopAutoRunAsync();
+                AutoRunStatus = playError;
+                return;
+            }
+            AutoRunStatus = $"{playError} De computerstem leest de zin nu voor.";
+        }
+        else if (AutoRunEnabled) AutoRunStatus = $"{line.Speaker} praat…";
         var error = await _module.InvokeAsync<string?>("speak", cleanText, GetVoiceGender(line.Speaker), AutoRunEnabled ? _selfReference : null, generation, GetCharacterVoice(line.Speaker), SpeechRate);
         if (generation != _cueGeneration || string.IsNullOrEmpty(error)) return;
         if (AutoRunEnabled) await StopAutoRunAsync();
@@ -596,6 +609,10 @@ public partial class Home
             await _module.InvokeVoidAsync("stopListening");
             if (generation == _cueGeneration) await _module.InvokeVoidAsync("stopSpeech");
         }
+        if (generation != _cueGeneration) return;
+        _previewGeneration++;
+        PreviewKey = null;
+        if (_projects is not null) await _projects.InvokeVoidAsync("stopPlayback");
     }
 
     public async ValueTask DisposeAsync()
@@ -613,11 +630,11 @@ public partial class Home
                 // The browser has already disconnected and released its microphone.
             }
         }
+        await DisposeProjectsAsync();
         _selfReference?.Dispose();
     }
 
     public sealed record BrowserVoice(string Id, string Name, string Language);
     public sealed record BrowserVoiceInfo(bool Supported, BrowserVoice[] Voices);
     public sealed record VoiceStorageResult(Dictionary<string, string> Voices, string Message);
-    private sealed record ScriptLine(string Speaker, string Text);
 }

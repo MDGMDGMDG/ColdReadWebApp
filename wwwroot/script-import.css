@@ -7,3 +7,14 @@
 .import-message { margin: 10px 0 0; color: var(--panel-text); font-size: calc(11px * var(--text-scale)); line-height: 1.5; }
 .import-error { color: var(--panel-text); border-left: 3px solid #d04c3a; padding-left: 10px; }
 .script-upload + .import-message + .script-input, .script-upload + .script-input { margin-top: 12px; }
+
+/* Scene headings and descriptions that come with the cues */
+.preview-scene { display: flex; align-items: center; gap: 8px; margin: 18px 0 6px; padding-bottom: 6px; border-bottom: 1px solid var(--line); color: var(--bright); font-size: calc(11px * var(--text-scale)); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.preview-lines > .preview-scene:first-child { margin-top: 0; }
+.preview-action { margin: 4px 0 8px; padding-left: 12px; border-left: 2px solid var(--line); color: var(--secondary-text); font-size: calc(12px * var(--text-scale)); font-style: italic; line-height: 1.5; }
+.cue-context { display: flex; flex-direction: column; gap: 6px; max-height: 32vh; margin-bottom: 18px; overflow-y: auto; }
+.cue-scene { align-self: flex-start; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--tint); color: var(--bright); font-size: calc(10px * var(--text-scale)); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.cue-action { margin: 0; color: var(--secondary-text); font-size: calc(12px * var(--text-scale)); font-style: italic; line-height: 1.5; }
+.s-context { max-height: 30vh; margin: 0 0 22px; overflow-y: auto; }
+.s-scene { margin: 0 0 6px; color: var(--s-muted); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.s-action { margin: 0 0 6px; padding-left: 14px; border-left: 3px dotted var(--s-line); color: var(--s-muted); font-size: 14px; font-style: italic; line-height: 1.45; }

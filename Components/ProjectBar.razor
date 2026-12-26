@@ -1,0 +1,92 @@
+@using ColdReadWebApp.Services
+
+@* Local project picker with export/import. Variant "simple" or "pro" selects the styling. *@
+<section class="project-bar @(Variant == "pro" ? "project-bar-pro panel compact-panel" : "project-bar-simple s-step")" style="@(Variant == "pro" ? null : "--i:0")" aria-label="Project">
+    @if (!Available)
+    {
+        <p class="project-meta">@(string.IsNullOrEmpty(Status) ? "Projecten worden geladen…" : Status)</p>
+    }
+    else
+    {
+        <div class="project-row">
+            <label class="project-picker">
+                <span class="project-caption">Project</span>
+                <select value="@ActiveProjectId" @onchange="args => OnSwitch.InvokeAsync(args.Value?.ToString() ?? string.Empty)" disabled="@(Busy || Recording)" aria-label="Kies een project">
+                    @foreach (var project in Projects)
+                    {
+                        <option value="@project.Id">@project.Name</option>
+                    }
+                </select>
+            </label>
+            <button type="button" class="@ButtonClass" @onclick="OnCreate" disabled="@(Busy || Recording)" title="Nieuw leeg project">+ Nieuw</button>
+            <details class="project-more">
+                <summary class="@ButtonClass">Meer…</summary>
+                <div class="project-menu">
+                    <label class="project-name">
+                        <span class="project-caption">Naam</span>
+                        <input type="text" maxlength="80" value="@ProjectName" @onchange="args => OnRename.InvokeAsync(args.Value?.ToString() ?? string.Empty)" disabled="@Busy" aria-label="Naam van het project" />
+                    </label>
+                    <div class="project-actions">
+                        <button type="button" class="@ButtonClass" @onclick="OnExport" disabled="@(Busy || Recording)">⇩ Exporteren (ZIP)</button>
+                        <label class="@ButtonClass project-import @(Busy || Recording ? "is-disabled" : "")">
+                            ⇧ Importeren (ZIP)
+                            <input @ref="_importInput" type="file" accept=".zip,application/zip" @onchange="ImportAsync" disabled="@(Busy || Recording)" aria-label="Project importeren uit ZIP-bestand" />
+                        </label>
+                        <button type="button" class="@ButtonClass project-delete" @onclick="OnDelete" disabled="@(Busy || Recording)">Verwijderen</button>
+                    </div>
+                    <p class="project-note">Projecten en opnames blijven alleen in deze browser op dit apparaat. Exporteer regelmatig een ZIP als back-up of om verder te werken op een ander apparaat.</p>
+                </div>
+            </details>
+        </div>
+        <p class="project-meta">
+            <span>🎙 @(RecordingCount == 1 ? "1 opname" : $"{RecordingCount} opnames") · bewaard in deze browser</span>
+            @if (OrphanCount > 0)
+            {
+                <span class="project-orphans">· @(OrphanCount == 1 ? "1 opname hoort" : $"{OrphanCount} opnames horen") niet meer bij het script <button type="button" class="project-link" @onclick="OnCleanup" disabled="@(Busy || Recording)">Opruimen</button></span>
+            }
+        </p>
+        @if (Recording)
+        {
+            <div class="project-recording" role="status">
+                <span class="recording-dot" aria-hidden="true"></span>
+                <span>@(RecordingStarting ? "Microfoon starten…" : $"Opname loopt{(string.IsNullOrEmpty(RecordingSpeaker) ? "" : $" voor {RecordingSpeaker}")}")</span>
+                <button type="button" class="@ButtonClass" @onclick="OnStopRecording" disabled="@(RecordingStarting || RecordingStopping)">■ Stop</button>
+            </div>
+        }
+    }
+    @if (Available && !string.IsNullOrEmpty(Status))
+    {
+        <p class="project-status @(StatusIsError ? "is-error" : "")" role="status" aria-live="polite">@Status</p>
+    }
+</section>
+
+@code {
+    private ElementReference _importInput;
+
+    [Parameter] public string Variant { get; set; } = "simple";
+    [Parameter] public bool Available { get; set; }
+    [Parameter] public IReadOnlyList<ProjectSummary> Projects { get; set; } = [];
+    [Parameter] public string ActiveProjectId { get; set; } = "";
+    [Parameter] public string ProjectName { get; set; } = "";
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public int RecordingCount { get; set; }
+    [Parameter] public int OrphanCount { get; set; }
+    [Parameter] public string Status { get; set; } = "";
+    [Parameter] public bool StatusIsError { get; set; }
+    [Parameter] public bool Recording { get; set; }
+    [Parameter] public bool RecordingStarting { get; set; }
+    [Parameter] public bool RecordingStopping { get; set; }
+    [Parameter] public string RecordingSpeaker { get; set; } = "";
+    [Parameter] public EventCallback<string> OnSwitch { get; set; }
+    [Parameter] public EventCallback OnCreate { get; set; }
+    [Parameter] public EventCallback<string> OnRename { get; set; }
+    [Parameter] public EventCallback OnDelete { get; set; }
+    [Parameter] public EventCallback OnExport { get; set; }
+    [Parameter] public EventCallback<ElementReference> OnImport { get; set; }
+    [Parameter] public EventCallback OnCleanup { get; set; }
+    [Parameter] public EventCallback OnStopRecording { get; set; }
+
+    private string ButtonClass => Variant == "pro" ? "button button-secondary button-small" : "s-btn s-btn-small";
+
+    private Task ImportAsync(ChangeEventArgs _) => OnImport.InvokeAsync(_importInput);
+}

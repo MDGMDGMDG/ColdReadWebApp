@@ -1,0 +1,40 @@
+@* Record, play back and delete a self-recorded partner line. Variant "simple" or "pro" selects the styling. *@
+<span class="recording-controls recording-controls-@Variant @(IsRecording ? "is-recording" : "")" @onclick:stopPropagation="true">
+    @if (IsRecording)
+    {
+        <button type="button" class="rec-button rec-stop" @onclick="OnStop" disabled="@(Starting || Stopping)" aria-label="Opname voor @Speaker stoppen en bewaren" title="Stoppen en bewaren">
+            <span class="recording-dot" aria-hidden="true"></span> @(Starting ? "Starten…" : Stopping ? "Bewaren…" : "Stop")
+        </button>
+    }
+    else
+    {
+        <button type="button" class="rec-button rec-record" @onclick="OnRecord" disabled="@(!Enabled)" title="@(string.IsNullOrEmpty(DisabledReason) ? (HasRecording ? "Opnieuw inspreken" : "Zelf inspreken") : DisabledReason)" aria-label="@(HasRecording ? "Zin van " + Speaker + " opnieuw inspreken" : "Zin van " + Speaker + " zelf inspreken")">
+            🎙 @(HasRecording ? "Opnieuw" : "Opnemen")
+        </button>
+        @if (HasRecording)
+        {
+            <button type="button" class="rec-button rec-play @(IsPlaying ? "is-on" : "")" @onclick="OnTogglePlay" disabled="@Busy" aria-pressed="@(IsPlaying ? "true" : "false")" aria-label="@(IsPlaying ? "Afspelen stoppen" : "Jouw opname van " + Speaker + " afspelen")" title="@(IsPlaying ? "Stop" : "Beluister je opname")">@(IsPlaying ? "■" : "▶")</button>
+            <button type="button" class="rec-button rec-delete" @onclick="OnDelete" disabled="@Busy" aria-label="Opname van @Speaker verwijderen" title="Opname verwijderen">🗑</button>
+        }
+    }
+</span>
+
+@code {
+    [Parameter] public string Variant { get; set; } = "simple";
+    [Parameter] public string Speaker { get; set; } = "";
+    [Parameter] public bool HasRecording { get; set; }
+    [Parameter] public bool IsRecording { get; set; }
+    [Parameter] public bool Starting { get; set; }
+    [Parameter] public bool Stopping { get; set; }
+    [Parameter] public bool IsPlaying { get; set; }
+    /// <summary>Another recording or project action is in progress.</summary>
+    [Parameter] public bool Busy { get; set; }
+    /// <summary>Why recording is unavailable; empty when it is supported.</summary>
+    [Parameter] public string DisabledReason { get; set; } = "";
+    [Parameter] public EventCallback OnRecord { get; set; }
+    [Parameter] public EventCallback OnStop { get; set; }
+    [Parameter] public EventCallback OnTogglePlay { get; set; }
+    [Parameter] public EventCallback OnDelete { get; set; }
+
+    private bool Enabled => !Busy && string.IsNullOrEmpty(DisabledReason);
+}
