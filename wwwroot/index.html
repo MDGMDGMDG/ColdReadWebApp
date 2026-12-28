@@ -2,7 +2,9 @@
 <html lang="nl">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <base href="./" />
     <title>Cold Read Studio</title>
     <link rel="stylesheet" href="app.css" />
@@ -16,13 +18,19 @@
     <link rel="stylesheet" href="pro-features.css" />
     <link rel="stylesheet" href="simple.css" />
     <link rel="stylesheet" href="voice-recordings.css" />
+    <link rel="stylesheet" href="mobile-practice.css" />
     <script type="module" src="appearance.js"></script>
+    <script type="module" src="fullscreen.js"></script>
 </head>
 <body>
     <div id="app">
         <main class="s-loading">
             <span class="s-spinner" aria-hidden="true"></span> Cold Read Studio wordt geladen…
         </main>
+    </div>
+    <div class="fullscreen-notice" hidden>
+        <span role="status" aria-live="polite"></span>
+        <button type="button" data-fullscreen-dismiss aria-label="Melding sluiten">×</button>
     </div>
     <script src="_framework/blazor.webassembly.js"></script>
 </body>

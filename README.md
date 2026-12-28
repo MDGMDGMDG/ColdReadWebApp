@@ -11,6 +11,10 @@ Via het tandwiel (**Instellingen**) kies je:
 
 Deze keuzes worden in de browser bewaard (`localStorage`).
 
+## Oefenen op je telefoon
+
+In liggende stand geeft de oefenweergave de cue voorrang; de overige instellingen staan eronder. Tik op ⛶ om schermvullend te oefenen als je browser dat ondersteunt. Op de iPhone ondersteunt Safari geen volledige schermweergave voor gewone webpagina's: gebruik **Deel → Zet op beginscherm**, schakel indien aangeboden **Open als webapp** in en open Cold Read Studio vanaf het beginscherm om zonder browserbalken te oefenen. De beschikbare ruimte hangt af van iOS en de browser.
+
 ## Script importeren
 
 Je kunt een script plakken of openen als PDF, Word (`.docx`), OpenDocument (`.odt`), RTF, Final Draft (`.fdx`), Fountain of platte tekst. Oude Word-bestanden (`.doc`) moet je eerst opslaan als `.docx`. De import herkent veelgebruikte opmaak: `NAAM: tekst`, filmscripts met namen boven de tekst (met of zonder inspringing of opmaakprofielen), tabellen met naam en tekst, en toneelteksten met titelblad en rolverdeling.

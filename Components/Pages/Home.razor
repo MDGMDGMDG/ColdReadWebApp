@@ -27,6 +27,7 @@ else if (IsPro)
                 </nav>
                 <div class="header-actions">
                     <button class="button button-outline redirect-top" @onclick="TriggerRedirectAsync" disabled="@(!_redirectGenerator.HasRedirects)" title="@(_redirectGenerator.HasRedirects ? "Nieuwe regieaanwijzing" : "Laad eerst een script met gesproken tekst")"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7v5h-5M4 17v-5h5m10.5-2A8 8 0 0 0 6 6.3L4 8m16 8-2 1.7A8 8 0 0 1 4.5 14" /></svg><span>Take 2 Redirect</span></button>
+                    <button type="button" class="fullscreen-toggle" data-fullscreen-toggle aria-label="Schermvullende weergave aan of uit" title="Schermvullend">⛶</button>
                     <button @ref="_settingsTrigger" type="button" class="button button-secondary settings-trigger" aria-label="Instellingen openen" aria-haspopup="dialog" @onclick="OpenSettingsAsync">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m9 3-.8 2.4-2.5.5L4 8.8l1.7 1.9v2.6L4 15.2l1.7 2.9 2.5.5L9 21h6l.8-2.4 2.5-.5 1.7-2.9-1.7-1.9v-2.6L20 8.8l-1.7-2.9-2.5-.5L15 3Z" /><circle cx="12" cy="12" r="3" /></svg>
                         <span>Instellingen</span>
@@ -42,7 +43,7 @@ else if (IsPro)
             </aside>
         }
 
-        <main class="page-content">
+        <main class="page-content @(ActiveTab == "runner" ? "is-running" : "")">
             @if (ActiveTab == "script")
             {
                 <section class="view animate-enter">
@@ -167,7 +168,7 @@ else if (IsPro)
 }
 else
 {
-    <div class="s-ui">
+    <div class="s-ui @(Practicing ? "is-practicing" : "")">
         <div class="s-blobs" aria-hidden="true"><span></span><span></span><span></span></div>
         <header class="s-bar">
             <a class="s-logo" href="./" aria-label="Cold Read Studio startpagina"><span class="s-logo-mark" aria-hidden="true"><BrandMark /></span><strong>Cold Read <em>Studio</em></strong></a>
@@ -176,6 +177,7 @@ else
                 {
                     <button class="s-link" @onclick="BackToTextAsync">← Tekst aanpassen</button>
                 }
+                <button type="button" class="fullscreen-toggle" data-fullscreen-toggle aria-label="Schermvullende weergave aan of uit" title="Schermvullend">⛶</button>
                 <button @ref="_settingsTrigger" type="button" class="s-icon-btn" aria-label="Instellingen openen" aria-haspopup="dialog" title="Instellingen" @onclick="OpenSettingsAsync">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 3-.8 2.4-2.5.5L4 8.8l1.7 1.9v2.6L4 15.2l1.7 2.9 2.5.5L9 21h6l.8-2.4 2.5-.5 1.7-2.9-1.7-1.9v-2.6L20 8.8l-1.7-2.9-2.5-.5L15 3Z" /><circle cx="12" cy="12" r="3" /></svg>
                 </button>
