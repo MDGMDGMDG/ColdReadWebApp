@@ -162,7 +162,7 @@ else if (IsPro)
                     @if (!string.IsNullOrEmpty(DifficultStatus)) { <p class="auto-runner-status" role="status">@DifficultStatus</p> }
                 </section>
             }
-            <footer class="app-footer"><span>Cold Read Studio <i>·</i> gemaakt voor het moment vóór de take</span><span>@(ActiveTab == "script" ? "01" : "02") <i>/</i> 02</span></footer>
+            <footer class="app-footer"><span>Cold Read Studio <i>·</i> versie @AppVersion.Current <i>·</i> gemaakt voor het moment vóór de take</span><span>@(ActiveTab == "script" ? "01" : "02") <i>/</i> 02</span></footer>
         </main>
     </div>
 }
@@ -333,6 +333,7 @@ else
                     }
                 </div>
             }
+            <footer class="s-version">Cold Read Studio · versie @AppVersion.Current</footer>
         </main>
     </div>
 }

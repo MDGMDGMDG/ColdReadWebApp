@@ -76,6 +76,7 @@ html[data-ui=simple], html[data-ui=simple] body { background: var(--s-bg); color
 .s-icon-btn:hover svg { transform: rotate(90deg); }
 
 .s-content { max-width: 760px; margin: 0 auto; padding: 0 20px 64px; }
+.s-version { margin-top: 24px; color: var(--s-muted); font-size: 12px; text-align: center; }
 
 .s-step { margin-bottom: 18px; padding: 24px; border: 1px solid var(--s-line); border-radius: 24px; background: var(--s-card); box-shadow: var(--s-shadow); backdrop-filter: blur(16px); animation: s-rise .6s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 90ms); }
 .s-step h1 { display: flex; margin: 0 0 6px; align-items: center; gap: 12px; font-size: 22px; letter-spacing: -.02em; }

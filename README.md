@@ -11,6 +11,8 @@ Via het tandwiel (**Instellingen**) kies je:
 
 Deze keuzes worden in de browser bewaard (`localStorage`).
 
+Het app-versienummer staat onderaan in de app en in `AGENTS.md`. Na iedere push naar `main` verhoogt GitHub Actions automatisch het laatste getal en maakt een versiecommit. De workflow heeft schrijfrechten op `main` nodig; branch protection of rulesets moeten deze commit toestaan. De versiecommit wordt niet door GitHub Actions zelf opnieuw verwerkt. Bij een mislukte versie-workflow kun je die opnieuw starten zonder dubbele verhoging.
+
 ## Oefenen op je telefoon
 
 In liggende stand geeft de oefenweergave de cue voorrang; de overige instellingen staan eronder. Tik op ⛶ om schermvullend te oefenen als je browser dat ondersteunt. Op de iPhone ondersteunt Safari geen volledige schermweergave voor gewone webpagina's: gebruik **Deel → Zet op beginscherm**, schakel indien aangeboden **Open als webapp** in en open Cold Read Studio vanaf het beginscherm om zonder browserbalken te oefenen. De beschikbare ruimte hangt af van iOS en de browser.
@@ -75,7 +77,7 @@ De tests controleren onder andere de instellingen (versie en thema), voorlezen e
 
 ## Publiceren op GitHub Pages
 
-De workflow `.github/workflows/deploy-pages.yml` bouwt en publiceert de app automatisch na wijzigingen op `main`. Je kunt de workflow ook handmatig starten via het tabblad **Actions**.
+Na iedere push naar `main` verhoogt `.github/workflows/version.yml` eerst de versie. Daarna bouwt en publiceert `.github/workflows/deploy-pages.yml` de bijgewerkte app. Je kunt de publicatieworkflow ook handmatig starten via het tabblad **Actions**.
 
 1. Push deze repository naar GitHub.
 2. Kies bij **Settings > Pages** als build- en deploymentbron **GitHub Actions**.
